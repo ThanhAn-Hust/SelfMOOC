@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { ArrowLeft, Calendar, Clock, MapPin, Sun, Sunset } from 'lucide-react';
 import { getMyWeeklyScheduleAction } from '@/modules/classes/controller/schedule.action';
 import { getScheduleDisplayInfoAction } from '@/modules/classes/controller/dashboard.action';
 import type { ScheduleItemDTO } from '@/lib/types';
@@ -16,16 +17,9 @@ interface DisplayInfo {
 const DAYS = [1, 2, 3, 4, 5] as const;
 const SHORT_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6'];
 const FULL_DAYS = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu'];
-const DAY_BADGE_CLASSES = [
-  'bg-sky-500 text-white',
-  'bg-lime-500 text-white',
-  'bg-amber-300 text-slate-800',
-  'bg-orange-500 text-white',
-  'bg-rose-500 text-white',
-];
 
 function getDefaultDay(): number {
-  const jsDay = new Date().getDay(); // 0 Sun .. 6 Sat
+  const jsDay = new Date().getDay();
   return jsDay >= 1 && jsDay <= 5 ? jsDay : 1;
 }
 
@@ -65,8 +59,8 @@ function ScheduleContent() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center bg-sky-100 rounded-3xl font-bold text-sky-700 p-6">
-        Đang chuẩn bị bảng vẽ... ✏️
+      <div className="max-w-6xl mx-auto min-h-[50vh] flex items-center justify-center bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] text-[var(--ink-muted)] text-sm font-medium p-6">
+        Đang tải thời khóa biểu...
       </div>
     );
   }
@@ -80,211 +74,210 @@ function ScheduleContent() {
   );
 
   return (
-    <div className="min-h-full bg-sky-100/80 p-2 sm:p-4 rounded-3xl sm:rounded-[2.5rem]">
-      <div className="w-full bg-white rounded-3xl sm:rounded-[2rem] p-4 sm:p-6 lg:p-8 shadow-lg border-4 border-white/60">
-        {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div className="flex items-center gap-3">
-            {displayInfo?.viewingAsChild && (
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="min-h-[40px] px-4 py-2 bg-sky-50 border-2 border-sky-400 text-sky-600 rounded-xl font-bold text-sm hover:bg-sky-100 transition-colors shrink-0"
-              >
-                ⬅ Quay lại
-              </button>
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3">
+          {displayInfo?.viewingAsChild && (
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="min-h-[40px] px-3.5 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] rounded-[var(--radius-md)] font-medium text-sm hover:bg-[var(--bg-subtle)] transition-colors duration-150 ease-out inline-flex items-center gap-1.5 shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+              <span>Quay lại</span>
+            </button>
+          )}
+          <div>
+            <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)] flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-[var(--brand-primary)] shrink-0" strokeWidth={1.75} />
+              <span>Thời khóa biểu</span>
+            </h1>
+            {(displayInfo?.role === 'student' || displayInfo?.viewingAsChild) && (
+              <p className="text-sm text-[var(--ink-muted)] mt-1">
+                Học sinh: <span className="font-medium text-[var(--ink-primary)]">{displayInfo.studentName}</span>
+                {' · '}
+                Lớp: <span className="font-medium text-[var(--brand-primary)]">{displayInfo.className}</span>
+              </p>
             )}
-            <div>
-              <h1 className="text-2xl sm:text-4xl font-black text-sky-500 uppercase tracking-tight">
-                Thời khóa biểu
-              </h1>
-              {(displayInfo?.role === 'student' || displayInfo?.viewingAsChild) && (
-                <p className="text-sm sm:text-base font-bold text-gray-500 mt-1">
-                  Học sinh:{' '}
-                  <span className="text-sky-600">{displayInfo.studentName}</span>
-                  {' | '}Lớp:{' '}
-                  <span className="underline decoration-dotted text-sky-600">
-                    {displayInfo.className}
-                  </span>
-                </p>
-              )}
-            </div>
           </div>
         </div>
+      </div>
 
-        {/* MOBILE VIEW (< md): Day Pill Selector + Stacked Morning/Afternoon */}
-        <div className="md:hidden space-y-4">
-          <div className="grid grid-cols-5 gap-1.5">
-            {DAYS.map((day, idx) => {
-              const active = selectedDay === day;
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => setSelectedDay(day)}
-                  className={`min-h-[44px] rounded-2xl font-black text-sm transition-all ${
-                    active
-                      ? `${DAY_BADGE_CLASSES[idx]} shadow-md scale-[1.02]`
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {SHORT_DAYS[idx]}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="space-y-4">
-            <div className="bg-sky-50 border-2 border-sky-200 rounded-2xl p-4">
-              <h2 className="font-black text-sky-700 text-sm uppercase tracking-wider mb-3">
-                ☀️ Buổi sáng — {FULL_DAYS[selectedDay - 1]}
-              </h2>
-              {activeMorning.length === 0 ? (
-                <p className="text-sm text-sky-500/80 font-semibold">Không có tiết học buổi sáng</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {activeMorning.map((item) => (
-                    <div
-                      key={item.schedule_id}
-                      className="bg-white p-3 rounded-xl shadow-xs flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-black text-gray-800 text-sm uppercase truncate">
-                          {item.class_name}
-                        </p>
-                        {item.room && (
-                          <p className="text-xs text-gray-500 font-semibold">Phòng: {item.room}</p>
-                        )}
-                      </div>
-                      <span className="text-xs font-bold text-sky-600 bg-sky-50 px-2.5 py-1 rounded-lg shrink-0">
-                        {item.start_time?.slice(0, 5)} - {item.end_time?.slice(0, 5)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4">
-              <h2 className="font-black text-rose-600 text-sm uppercase tracking-wider mb-3">
-                🌤️ Buổi chiều — {FULL_DAYS[selectedDay - 1]}
-              </h2>
-              {activeAfternoon.length === 0 ? (
-                <p className="text-sm text-rose-400 font-semibold">Không có tiết học buổi chiều</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {activeAfternoon.map((item) => (
-                    <div
-                      key={item.schedule_id}
-                      className="bg-white p-3 rounded-xl shadow-xs flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-black text-gray-800 text-sm uppercase truncate">
-                          {item.class_name}
-                        </p>
-                        {item.room && (
-                          <p className="text-xs text-gray-500 font-semibold">Phòng: {item.room}</p>
-                        )}
-                      </div>
-                      <span className="text-xs font-bold text-rose-500 bg-rose-50 px-2.5 py-1 rounded-lg shrink-0">
-                        {item.start_time?.slice(0, 5)} - {item.end_time?.slice(0, 5)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* DESKTOP/TABLET VIEW (md+): 5-Column Timetable Grid */}
-        <div className="hidden md:block">
-          <div className="grid grid-cols-[56px_repeat(5,minmax(0,1fr))] gap-3 mb-3">
-            <div />
-            {DAYS.map((d, i) => (
-              <div
-                key={d}
-                className={`${DAY_BADGE_CLASSES[i]} h-12 rounded-full flex items-center justify-center font-black text-base shadow-sm`}
+      {/* MOBILE VIEW (< md) */}
+      <div className="md:hidden space-y-4">
+        <div className="grid grid-cols-5 gap-1.5 bg-[var(--bg-subtle)] p-1 rounded-[var(--radius-md)]">
+          {DAYS.map((day, idx) => {
+            const active = selectedDay === day;
+            return (
+              <button
+                key={day}
+                type="button"
+                onClick={() => setSelectedDay(day)}
+                className={`min-h-[42px] rounded-[var(--radius-sm)] font-medium text-sm transition-colors duration-150 ease-out ${
+                  active
+                    ? 'bg-[var(--brand-primary)] text-white'
+                    : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
+                }`}
               >
-                {FULL_DAYS[i]}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-[56px_repeat(5,minmax(0,1fr))] gap-3 mb-3 min-h-[220px]">
-            <div className="bg-sky-500 rounded-2xl flex items-center justify-center">
-              <span className="text-white font-black text-lg tracking-widest [writing-mode:vertical-lr] rotate-180">
-                SÁNG
-              </span>
-            </div>
-            {DAYS.map((d) => {
-              const morning = schedule.filter(
-                (s) =>
-                  s.day_of_week === d &&
-                  parseInt(s.start_time?.split(':')[0] || '0', 10) < 12
-              );
-              return (
-                <div
-                  key={`morning-${d}`}
-                  className="bg-sky-50 border-2 border-sky-200 rounded-2xl p-2.5 space-y-2 overflow-y-auto"
-                >
-                  {morning.map((item) => (
-                    <div
-                      key={item.schedule_id}
-                      className="bg-white p-2.5 rounded-xl shadow-xs text-center"
-                    >
-                      <div className="text-[11px] font-bold text-sky-500">
-                        {item.start_time?.slice(0, 5)}
-                      </div>
-                      <div className="text-xs font-black text-gray-800 uppercase break-words">
-                        {item.class_name}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-[56px_repeat(5,minmax(0,1fr))] gap-3 min-h-[220px]">
-            <div className="bg-rose-400 rounded-2xl flex items-center justify-center">
-              <span className="text-white font-black text-lg tracking-widest [writing-mode:vertical-lr] rotate-180">
-                CHIỀU
-              </span>
-            </div>
-            {DAYS.map((d) => {
-              const afternoon = schedule.filter(
-                (s) =>
-                  s.day_of_week === d &&
-                  parseInt(s.start_time?.split(':')[0] || '0', 10) >= 12
-              );
-              return (
-                <div
-                  key={`afternoon-${d}`}
-                  className="bg-rose-50 border-2 border-rose-200 rounded-2xl p-2.5 space-y-2 overflow-y-auto"
-                >
-                  {afternoon.map((item) => (
-                    <div
-                      key={item.schedule_id}
-                      className="bg-white p-2.5 rounded-xl shadow-xs text-center"
-                    >
-                      <div className="text-[11px] font-bold text-rose-400">
-                        {item.start_time?.slice(0, 5)}
-                      </div>
-                      <div className="text-xs font-black text-gray-800 uppercase break-words">
-                        {item.class_name}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
-          </div>
+                {SHORT_DAYS[idx]}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="mt-6 flex justify-between items-center opacity-60 text-sm">
-          <span className="text-xl">📚 ✏️ ☁️</span>
-          <span className="font-bold text-sky-500">#SelfMOOC</span>
+        <section className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] overflow-hidden">
+          <div className="px-4 py-3 bg-[var(--brand-tint)]/60 border-b border-[var(--border-subtle)] flex items-center gap-2 text-sm font-semibold text-[var(--brand-primary)]">
+            <Sun className="w-4 h-4" strokeWidth={1.75} />
+            <span>Buổi sáng — {FULL_DAYS[selectedDay - 1]}</span>
+          </div>
+          {activeMorning.length === 0 ? (
+            <p className="p-4 text-sm text-[var(--ink-muted)]">Không có tiết học buổi sáng</p>
+          ) : (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {activeMorning.map((item) => (
+                <div key={item.schedule_id} className="p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium text-[var(--ink-primary)] truncate">
+                      {item.class_name}
+                    </p>
+                    {item.room && (
+                      <p className="text-xs text-[var(--ink-muted)] mt-0.5 inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        Phòng {item.room}
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-xs font-mono tabular-nums font-medium text-[var(--brand-primary)] bg-[var(--brand-tint)] px-2.5 py-1 rounded-[var(--radius-sm)] shrink-0">
+                    {item.start_time?.slice(0, 5)}–{item.end_time?.slice(0, 5)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] overflow-hidden">
+          <div className="px-4 py-3 bg-[var(--brand-accent-tint)]/70 border-b border-[var(--border-subtle)] flex items-center gap-2 text-sm font-semibold text-[var(--brand-accent)]">
+            <Sunset className="w-4 h-4" strokeWidth={1.75} />
+            <span>Buổi chiều — {FULL_DAYS[selectedDay - 1]}</span>
+          </div>
+          {activeAfternoon.length === 0 ? (
+            <p className="p-4 text-sm text-[var(--ink-muted)]">Không có tiết học buổi chiều</p>
+          ) : (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {activeAfternoon.map((item) => (
+                <div key={item.schedule_id} className="p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium text-[var(--ink-primary)] truncate">
+                      {item.class_name}
+                    </p>
+                    {item.room && (
+                      <p className="text-xs text-[var(--ink-muted)] mt-0.5 inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        Phòng {item.room}
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-xs font-mono tabular-nums font-medium text-[var(--brand-accent)] bg-[var(--brand-accent-tint)] px-2.5 py-1 rounded-[var(--radius-sm)] shrink-0">
+                    {item.start_time?.slice(0, 5)}–{item.end_time?.slice(0, 5)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* DESKTOP / TABLET VIEW (md+) */}
+      <div className="hidden md:block bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] overflow-hidden">
+        <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60">
+          <div className="p-3 text-xs font-medium text-[var(--ink-muted)] flex items-center justify-center">
+            Buổi
+          </div>
+          {DAYS.map((d, i) => (
+            <div
+              key={d}
+              className="p-3.5 text-sm font-semibold text-[var(--ink-primary)] text-center border-l border-[var(--border-subtle)]"
+            >
+              {FULL_DAYS[i]}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] border-b border-[var(--border-subtle)] min-h-[200px]">
+          <div className="bg-[var(--brand-tint)]/50 flex flex-col items-center justify-center gap-1 p-2 text-[var(--brand-primary)]">
+            <Sun className="w-4 h-4" strokeWidth={1.75} />
+            <span className="text-xs font-semibold">Sáng</span>
+          </div>
+          {DAYS.map((d) => {
+            const morning = schedule.filter(
+              (s) =>
+                s.day_of_week === d &&
+                parseInt(s.start_time?.split(':')[0] || '0', 10) < 12
+            );
+            return (
+              <div
+                key={`morning-${d}`}
+                className="p-2.5 border-l border-[var(--border-subtle)] space-y-2"
+              >
+                {morning.map((item) => (
+                  <div
+                    key={item.schedule_id}
+                    className="p-2.5 rounded-[var(--radius-md)] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                  >
+                    <p className="text-xs font-mono tabular-nums text-[var(--brand-primary)] font-medium flex items-center gap-1">
+                      <Clock className="w-3 h-3" strokeWidth={1.75} />
+                      {item.start_time?.slice(0, 5)}
+                    </p>
+                    <p className="text-[13px] font-semibold text-[var(--ink-primary)] mt-1 break-words">
+                      {item.class_name}
+                    </p>
+                    {item.room && (
+                      <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">Phòng {item.room}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] min-h-[200px]">
+          <div className="bg-[var(--brand-accent-tint)]/50 flex flex-col items-center justify-center gap-1 p-2 text-[var(--brand-accent)]">
+            <Sunset className="w-4 h-4" strokeWidth={1.75} />
+            <span className="text-xs font-semibold">Chiều</span>
+          </div>
+          {DAYS.map((d) => {
+            const afternoon = schedule.filter(
+              (s) =>
+                s.day_of_week === d &&
+                parseInt(s.start_time?.split(':')[0] || '0', 10) >= 12
+            );
+            return (
+              <div
+                key={`afternoon-${d}`}
+                className="p-2.5 border-l border-[var(--border-subtle)] space-y-2"
+              >
+                {afternoon.map((item) => (
+                  <div
+                    key={item.schedule_id}
+                    className="p-2.5 rounded-[var(--radius-md)] bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
+                  >
+                    <p className="text-xs font-mono tabular-nums text-[var(--brand-accent)] font-medium flex items-center gap-1">
+                      <Clock className="w-3 h-3" strokeWidth={1.75} />
+                      {item.start_time?.slice(0, 5)}
+                    </p>
+                    <p className="text-[13px] font-semibold text-[var(--ink-primary)] mt-1 break-words">
+                      {item.class_name}
+                    </p>
+                    {item.room && (
+                      <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">Phòng {item.room}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
@@ -293,7 +286,13 @@ function ScheduleContent() {
 
 export default function SchedulePage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center font-bold text-sky-600">Đang tải...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-sm font-medium text-[var(--ink-muted)]">
+          Đang tải...
+        </div>
+      }
+    >
       <ScheduleContent />
     </Suspense>
   );

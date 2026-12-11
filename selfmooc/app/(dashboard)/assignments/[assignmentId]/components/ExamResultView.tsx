@@ -1,5 +1,7 @@
 'use client';
 
+import { AlertTriangle, CheckCircle2, FileEdit } from 'lucide-react';
+
 export interface ExamResultData {
   correctCount: number;
   totalQuestions: number;
@@ -15,55 +17,48 @@ export function ExamResultView({
   onBackToClass: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-gray-50 w-full flex items-center justify-center px-4 py-8">
-      <div
-        className={`p-6 sm:p-10 rounded-3xl sm:rounded-[3rem] border-b-8 text-center max-w-lg w-full shadow-2xl ${
-          resultData.isCheated
-            ? 'bg-rose-50 border-rose-200'
-            : 'bg-white border-sky-100'
-        }`}
-      >
+    <div className="min-h-[75vh] w-full flex items-center justify-center px-4 py-8">
+      <div className="p-6 sm:p-8 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-center max-w-md w-full space-y-5">
         {resultData.isCheated ? (
           <>
-            <div className="text-6xl sm:text-8xl mb-4 sm:mb-6">🚨</div>
-            <h2 className="text-2xl sm:text-3xl font-black text-rose-600 mb-3 sm:mb-4">
-              VI PHẠM QUY CHẾ
-            </h2>
-            <p className="text-gray-600 mb-6 sm:mb-8 font-medium text-sm sm:text-base">
+            <div className="w-12 h-12 rounded-[var(--radius-md)] bg-rose-50 text-[var(--status-danger)] flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" strokeWidth={1.75} />
+            </div>
+            <h1 className="text-[22px] font-semibold text-[var(--status-danger)]">
+              Vi phạm quy chế thi
+            </h1>
+            <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
               Hệ thống phát hiện bạn đã vi phạm quy chế thi quá số lần quy định. Bài thi đã bị hủy
-              và tự động ghi nhận 0 điểm.
+              và ghi nhận 0 điểm.
             </p>
-            <div className="bg-rose-100 border border-rose-200 rounded-3xl p-6 mb-6 sm:mb-8 text-rose-600">
-              <p className="font-black text-5xl sm:text-6xl">
-                0<span className="text-2xl sm:text-3xl opacity-50">/10</span>
-              </p>
+            <div className="bg-rose-50 border border-[var(--status-danger)]/20 rounded-[var(--radius-md)] p-5 text-[var(--status-danger)]">
+              <p className="font-mono tabular-nums font-semibold text-4xl">0/10</p>
             </div>
           </>
         ) : (
           <>
-            <div className="text-6xl sm:text-8xl mb-4 sm:mb-6">🎉</div>
-            <h2 className="text-2xl sm:text-3xl font-black text-gray-800 mb-6">
-              Nộp bài thành công!
-            </h2>
+            <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--brand-tint)] text-[var(--brand-primary)] flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-6 h-6" strokeWidth={1.75} />
+            </div>
+            <h1 className="text-[22px] font-semibold text-[var(--ink-primary)]">
+              Nộp bài thành công
+            </h1>
             {resultData.needsManualGrading ? (
-              <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 mb-8 text-amber-700 font-medium text-sm sm:text-base">
-                <span className="text-2xl block mb-2">✍️</span>
-                Bài thi của bạn có câu hỏi tự luận. Vui lòng chờ Thầy/Cô chấm bài để biết kết quả
-                cuối cùng nhé!
+              <div className="bg-[var(--bg-subtle)] rounded-[var(--radius-md)] p-5 text-[var(--ink-secondary)] text-sm leading-relaxed flex flex-col items-center gap-2">
+                <FileEdit className="w-5 h-5 text-[var(--brand-primary)]" strokeWidth={1.75} />
+                <span>
+                  Bài thi có câu hỏi tự luận. Vui lòng chờ giáo viên chấm điểm để xem kết quả cuối
+                  cùng.
+                </span>
               </div>
             ) : (
-              <div className="bg-gray-50 border border-gray-100 rounded-3xl p-6 sm:p-8 mb-8 shadow-inner">
-                <p className="text-gray-500 font-black uppercase tracking-widest mb-4 text-xs">
-                  SỐ CÂU TRẢ LỜI ĐÚNG
+              <div className="bg-[var(--bg-subtle)] rounded-[var(--radius-md)] p-6">
+                <p className="text-xs font-medium text-[var(--ink-muted)] mb-2">
+                  Số câu trả lời đúng
                 </p>
-                <div className="flex items-baseline justify-center font-black gap-1">
-                  <span className="text-5xl sm:text-7xl text-sky-500 tracking-tight">
-                    {resultData.correctCount}
-                  </span>
-                  <span className="text-3xl sm:text-4xl text-gray-400">
-                    /{resultData.totalQuestions}
-                  </span>
-                </div>
+                <p className="font-mono tabular-nums font-semibold text-4xl text-[var(--brand-primary)]">
+                  {resultData.correctCount}/{resultData.totalQuestions}
+                </p>
               </div>
             )}
           </>
@@ -71,9 +66,9 @@ export function ExamResultView({
         <button
           type="button"
           onClick={onBackToClass}
-          className="w-full min-h-[48px] py-4 bg-gray-100 hover:bg-gray-200 text-gray-700 text-base sm:text-lg font-black rounded-2xl transition-all shadow-[0_4px_0_rgb(209,213,219)] active:translate-y-[2px]"
+          className="w-full min-h-[44px] py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-semibold rounded-[var(--radius-md)] transition-colors duration-150 ease-out"
         >
-          TRỞ VỀ LỚP HỌC
+          Trở về lớp học
         </button>
       </div>
     </div>

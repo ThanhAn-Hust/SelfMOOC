@@ -1029,33 +1029,79 @@ Expected: PASS.
 
 ---
 
-### Task 14: Hallmark UI Anti-Slop Redesign & Design System Lock
+### Task 14: "Paper & Chalkboard" Design System, UI Conventions & Anti-Slop Redesign
 
 **Files:**
-- Create: `DESIGN.md` (generated via Hallmark `lock the system`)
+- Create: `DESIGN.md` (locked custom design system & UI convention spec)
 - Modify: `package.json` (add `lucide-react`)
 - Modify: `app/globals.css`
+- Modify: `app/layout.tsx`
 - Modify: `app/login/page.tsx`
 - Modify: `app/components/layout/{Sidebar,Header}.tsx`
 - Modify: `app/(dashboard)/page.tsx`
 - Modify: `app/(dashboard)/assignments/[assignmentId]/page.tsx`
 - Modify: `app/(dashboard)/schedule/page.tsx`
+- Modify: `app/(dashboard)/courses/page.tsx`
 
-- [ ] **Step 1: Run `/hallmark audit` on priority screens**
-  - Audit `app/login/page.tsx`, `app/components/layout/`, `app/(dashboard)/assignments/[assignmentId]/page.tsx`, and `app/(dashboard)/schedule/page.tsx` to inventory all Hallmark Floor & Reflex violations.
+- [ ] **Step 1: Define "Paper & Chalkboard" Design Tokens (`app/globals.css` & `DESIGN.md`)**
+  - Declare all color, radius, and typography tokens in `:root` (zero raw hex/font literals outside tokens):
+    ```css
+    :root {
+      --bg-canvas: #F7F5F0;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EFECE4;
+      --border-subtle: #E4DFD3;
+      --border-strong: #CFC8B8;
 
-- [ ] **Step 2: Replace emoji UI icons with `lucide-react` & execute `/hallmark redesign`**
-  - Install `lucide-react` and replace all UI emoji icons (`🚀`, `📚`, `🔔`, `🏠`, `🚪`, `⚙️`, etc.) with crisp, consistent SVG icons.
-  - Redesign priority screens (Login → Dashboard Shell → Exam Room → Schedule) enforcing Hallmark Floor rules: `:root` color/font tokens (zero raw hex/font literals outside tokens), zero `transition: all`, `overflow-x: clip` on `html`/`body`, `:focus-visible` on every interactive control, `prefers-reduced-motion: reduce`, zero purple-to-blue gradients, zero nested card-in-card, clean typographic hierarchy without tracked all-caps eyebrows.
+      --ink-primary: #1C1B18;
+      --ink-secondary: #4A463E;
+      --ink-muted: #6B665C;
 
-- [ ] **Step 3: Lock design system & verify with `sloplint.mjs --render` + Playwright**
-  - Lock the resulting visual system into root `DESIGN.md` so all remaining pages share one coherent design language.
-  - Run Hallmark `sloplint.mjs --render` against the running dev server (`http://localhost:3000`), fix every `FAIL` item and resolve/waive `REFLEX` items, and re-run Playwright responsive matrix (`375px`, `768px`, `1280px`).
+      --brand-primary: #1F5E5B;
+      --brand-primary-hover: #184C49;
+      --brand-tint: #E6F0EF;
+
+      --brand-accent: #D4652A;
+      --brand-accent-tint: #FBECE3;
+
+      --status-success: #2B7A4B;
+      --status-danger: #C43E3E;
+      --status-warning: #B7791F;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+    ```
+  - Enforce `overflow-x: clip` on `html, body` (never `hidden`, never `100vw`).
+  - Add `:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }` on all interactive controls and `@media (prefers-reduced-motion: reduce)` fallback.
+
+- [ ] **Step 2: Configure Vietnamese-Complete Typography (`app/layout.tsx`)**
+  - Load Google Fonts via `next/font/google`: `Bricolage_Grotesque` (`--font-display`), `Be_Vietnam_Pro` (`--font-sans`), and `JetBrains_Mono` (`--font-mono`).
+  - Enforce 5-level typographic scale:
+    - Page Title: `22px` mobile / `26px` desktop (`font-semibold`, `tracking-[-0.02em]`)
+    - Section Title: `17–18px` (`font-semibold`)
+    - Card / Item Title: `15px` (`font-medium`)
+    - Body: `14–15px` (`leading-relaxed`)
+    - Caption / Table Header / Label: `12–13px`, sentence case (ban `uppercase tracking-widest` eyebrows)
+  - Require `font-mono tabular-nums` on grades, exam timers, student codes, and question counters.
+
+- [ ] **Step 3: Enforce Strict Anti-Slop UI Conventions (`DESIGN.md`) & Redesign Priority Screens**
+  - **90 / 8 / 2 Color Discipline:** 90% neutral canvas/surface/ink, 8% `--brand-primary`, 2% `--brand-accent` & semantic states. Ban rainbow per-tab/per-card color themes and purple-to-blue gradients; distinguish 3 roles solely via a compact Sidebar role pill and role-specific navigation.
+  - **Surfaces & Borders:** Strictly use `--radius-sm` / `--radius-md` / `--radius-lg` (ban `rounded-3xl`, `rounded-[2rem]`, `rounded-[3rem]`). Use `1px solid var(--border-subtle)` borders instead of heavy shadows (ban `border-4`, `border-b-8`, fake 3D `shadow-[0_6px_0_...]`, and nested card-in-card — separate sub-items with `divide-y` or `--bg-subtle`).
+  - **Icons & Motion:** Install `lucide-react` (`strokeWidth={1.75}`, sizes `16px` inline, `18–20px` nav, `28–32px` empty state). Ban all UI emojis (`🚀`, `📚`, `🔔`, `🏠`, `🚪`, etc.), ban `transition-all`, `animate-bounce`, `animate-ping`, and login background blobs; allow only `150ms ease-out` transitions on `color`, `background-color`, `border-color`, `opacity`, and `transform`.
+  - **Layout & Focus Exam Mode:** Apply `max-w-6xl` for dashboards/lists/schedule, `max-w-3xl` for forms/profile/grading, and `max-w-4xl` for a distraction-free Exam Mode with a minimal sticky top bar (title, timer, submit) detached from the dashboard Sidebar/Header. Standardize Page Header (title + 1-sentence subtitle left, max 1 primary action right, stacking cleanly on mobile), touch targets `>= 40px`, and responsive tables/chat/schedule layouts.
+  - Apply across `app/login/page.tsx`, `Sidebar.tsx`, `Header.tsx`, dashboards, `schedule/page.tsx`, `courses/page.tsx`, and `assignments/[assignmentId]/page.tsx`.
+
+- [ ] **Step 4: Verify Design System, Build, Sloplint & Responsive Matrix**
+  - Run `npm run lint`, `npx tsc --noEmit`, and `npm run build` (all must exit `0`).
+  - Run Hallmark `sloplint.mjs --render` against `http://localhost:3000` (or audit against `DESIGN.md`) and fix every `FAIL` / resolve every `REFLEX`.
+  - Re-run Playwright responsive matrix across `375px`, `768px`, and `1280px`.
 
 ---
 
 ## Self-Review Summary
 
-- **Spec coverage:** Security/Auth (Tasks 1–3), DB & Cross-role bugs (Tasks 4–5), Type/ESLint strictness (Task 6), Shared UI + full Responsive UI across mobile/tablet/desktop (Tasks 7–9), Real unit + E2E + responsive matrix tests & CI (Task 10), OWASP & Rate Limiting/Audit (Task 11), Server-enforced Exam Integrity (Task 12), Upload/Storage/Indexes/Pagination (Task 13), and Hallmark Anti-Slop UI Redesign (Task 14).
+- **Spec coverage:** Security/Auth (Tasks 1–3), DB & Cross-role bugs (Tasks 4–5), Type/ESLint strictness (Task 6), Shared UI + full Responsive UI across mobile/tablet/desktop (Tasks 7–9), Real unit + E2E + responsive matrix tests & CI (Task 10), OWASP & Rate Limiting/Audit (Task 11), Server-enforced Exam Integrity (Task 12), Upload/Storage/Indexes/Pagination (Task 13), and "Paper & Chalkboard" Design System & Anti-Slop UI Redesign (Task 14).
 - **Zero placeholders:** Every task specifies exact files, exported interfaces, concrete code/fixes, and exact verification commands.
 - **Type consistency:** `AuthUser`, `UserRole`, `ActionResult<T>`, `ok`/`fail`, `getSessionUser`/`requireAuth`, `isOwnMessage`, `autoGradeSubmission`, and `useToast` signatures match consistently across all tasks.

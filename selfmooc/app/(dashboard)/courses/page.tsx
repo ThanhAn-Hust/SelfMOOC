@@ -1,14 +1,17 @@
 'use client';
+
 import Link from 'next/link';
 import { useEffect, useState, useCallback } from 'react';
-import { 
-  getMyCoursesAction, 
-  createCourseAction, 
+import { BookOpen, Eye, EyeOff, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  getMyCoursesAction,
+  createCourseAction,
   updateCourseAction,
   deleteCourseAction,
-  togglePublishAction 
+  togglePublishAction,
 } from '@/modules/courses/controller/course.action';
 import { ConfirmDialog } from '@/app/components/ui/ConfirmDialog';
+import { Modal } from '@/app/components/ui/Modal';
 import { useToast } from '@/app/components/ui/ToastProvider';
 import type { CourseDTO } from '@/lib/types';
 
@@ -16,14 +19,15 @@ export default function TeacherCoursesPage() {
   const { toast } = useToast();
   const [courses, setCourses] = useState<CourseDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<CourseDTO | null>(null);
-  const [confirmDeleteCourse, setConfirmDeleteCourse] = useState<{ id: number; name: string } | null>(null);
+  const [confirmDeleteCourse, setConfirmDeleteCourse] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [message, setMessage] = useState('');
 
   const loadCourses = useCallback(async () => {
     const res = await getMyCoursesAction();
@@ -45,38 +49,27 @@ export default function TeacherCoursesPage() {
 
   const openCreateModal = () => {
     setEditingCourse(null);
-    setMessage('');
     setIsModalOpen(true);
   };
 
   const openEditModal = (course: CourseDTO) => {
     setEditingCourse(course);
-    setMessage('');
     setIsModalOpen(true);
   };
 
-  // Xử lý LƯU (Dùng chung cho cả Tạo và Sửa)
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setMessage('');
-    
+
     const formData = new FormData(e.currentTarget);
-    
-    // Nếu đang có editingCourse thì gọi hàm Sửa, ngược lại thì gọi hàm Tạo
-    const result = editingCourse 
+    const result = editingCourse
       ? await updateCourseAction(formData)
       : await createCourseAction(formData);
-    
+
+    toast(result.message, result.success ? 'success' : 'error');
     if (result.success) {
-      setMessage(result.message);
-      loadCourses();
-      setTimeout(() => {
-        setIsModalOpen(false);
-        setMessage('');
-      }, 1000);
-    } else {
-      setMessage('❌ ' + result.message);
+      await loadCourses();
+      setIsModalOpen(false);
     }
     setIsSubmitting(false);
   };
@@ -107,136 +100,190 @@ export default function TeacherCoursesPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto pb-10">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+    <div className="max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-800 flex items-center gap-3">
-            <span className="text-4xl">📚</span> Quản lý Môn học
+          <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            Quản lý môn học
           </h1>
-          <p className="text-gray-500 mt-1 font-medium">Nơi bạn thiết kế các bộ khung chương trình chuẩn xác</p>
+          <p className="text-sm text-[var(--ink-muted)] mt-1">
+            Thiết kế chương trình học, tài liệu và ngân hàng câu hỏi.
+          </p>
         </div>
-        
-        <button onClick={openCreateModal} className="px-6 py-3 bg-blue-500 text-white font-bold rounded-2xl hover:bg-blue-600 hover:-translate-y-1 transition-all shadow-[0_4px_0_rgb(37,99,235)] active:translate-y-[2px] active:shadow-none">
-          ➕ Tạo Môn Mới
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className="min-h-[42px] px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.75} />
+          <span>Tạo môn mới</span>
         </button>
       </div>
 
       {isLoading ? (
-        <div className="text-center mt-20 text-xl font-bold text-gray-400 animate-pulse">⏳ Đang tải dữ liệu...</div>
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-12 text-center text-sm text-[var(--ink-muted)]">
+          Đang tải danh sách môn học...
+        </div>
       ) : courses.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border-2 border-dashed border-gray-300">
-          <span className="text-6xl mb-4 block">📭</span>
-          <h3 className="text-2xl font-bold text-gray-600">Chưa có môn học nào!</h3>
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-12 text-center border border-dashed border-[var(--border-strong)]">
+          <FolderOpen className="w-8 h-8 mx-auto mb-3 text-[var(--ink-muted)]" strokeWidth={1.75} />
+          <h2 className="text-[17px] font-semibold text-[var(--ink-primary)]">
+            Chưa có môn học nào
+          </h2>
+          <p className="text-sm text-[var(--ink-muted)] mt-1">
+            Bấm &ldquo;Tạo môn mới&rdquo; để bắt đầu xây dựng khóa học đầu tiên.
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {courses.map((course) => (
-            <div key={course.course_id} className="bg-white rounded-3xl overflow-hidden shadow-sm border-2 transition-all hover:shadow-xl hover:-translate-y-1 relative group" style={{ borderColor: course.theme_color || '#e5e7eb' }}>
-              
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteCourse({ id: course.course_id, name: course.name })}
-                className="absolute top-3 left-3 w-8 h-8 bg-white/80 backdrop-blur-sm text-red-500 rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all z-10 shadow-sm"
-                title="Xóa môn học"
-              >
-                🗑️
-              </button>
+            <article
+              key={course.course_id}
+              className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors duration-150 ease-out flex flex-col justify-between overflow-hidden"
+            >
+              <div className="p-5 space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-[var(--radius-sm)] bg-[var(--brand-tint)] text-[var(--brand-primary)] flex items-center justify-center shrink-0">
+                      <BookOpen className="w-4 h-4" strokeWidth={1.75} />
+                    </div>
+                    <span className="text-xs font-mono tabular-nums font-medium text-[var(--brand-primary)] bg-[var(--brand-tint)] px-2 py-0.5 rounded-[var(--radius-sm)] truncate">
+                      {course.code}
+                    </span>
+                  </div>
 
-              <div className="h-32 flex items-center justify-center relative" style={{ backgroundColor: course.theme_color ? `${course.theme_color}20` : '#f3f4f6' }}>
-                <span className="text-6xl">{course.thumbnail_url || '📘'}</span>
-                
-                <div className="absolute top-3 right-3 bg-white/90 backdrop-blur px-3 py-1.5 rounded-full flex items-center gap-2 shadow-sm">
-                  <span className="text-xs font-bold text-gray-600">{course.is_published ? 'Đang mở' : 'Đang ẩn'}</span>
-                  <button onClick={() => handleTogglePublish(course.course_id, course.is_published)} className={`w-10 h-6 rounded-full p-1 transition-colors duration-300 ease-in-out ${course.is_published ? 'bg-green-500' : 'bg-gray-300'}`}>
-                    <div className={`bg-white w-4 h-4 rounded-full shadow-sm transform transition-transform duration-300 ${course.is_published ? 'translate-x-4' : 'translate-x-0'}`}></div>
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePublish(course.course_id, course.is_published)}
+                      title={course.is_published ? 'Đang mở cho học sinh' : 'Đang ẩn'}
+                      className={`min-h-[34px] px-2.5 py-1 rounded-[var(--radius-sm)] text-xs font-medium inline-flex items-center gap-1 transition-colors duration-150 ease-out ${
+                        course.is_published
+                          ? 'bg-emerald-50 text-[var(--status-success)]'
+                          : 'bg-[var(--bg-subtle)] text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      {course.is_published ? (
+                        <>
+                          <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Mở</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Ẩn</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfirmDeleteCourse({ id: course.course_id, name: course.name })
+                      }
+                      aria-label={`Xóa môn ${course.name}`}
+                      className="w-8 h-8 rounded-[var(--radius-sm)] text-[var(--ink-muted)] hover:text-[var(--status-danger)] hover:bg-rose-50 flex items-center justify-center transition-colors duration-150 ease-out"
+                    >
+                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[var(--ink-primary)] line-clamp-1">
+                    {course.name}
+                  </h2>
+                  <p className="text-sm text-[var(--ink-muted)] line-clamp-2 mt-1 leading-relaxed min-h-[40px]">
+                    {course.description || 'Chưa có mô tả cho môn học này.'}
+                  </p>
                 </div>
               </div>
 
-              <div className="p-6">
-                <h3 className="text-xl font-bold text-gray-800 line-clamp-1 mb-2">{course.name}</h3>
-                <p className="text-xs font-mono font-bold text-blue-600 bg-blue-50 inline-block px-2 py-1 rounded-lg mb-3">MÃ: {course.code}</p>
-                <p className="text-gray-500 text-sm line-clamp-2 mb-4 h-10">{course.description || 'Chưa có mô tả.'}</p>
-                
-                <div className="flex gap-2">
-                  <button onClick={() => openEditModal(course)} className="flex-1 py-2 bg-gray-50 text-gray-700 font-bold rounded-xl hover:bg-gray-200 border-2 border-gray-100 transition-colors">
-                    ✏️ Sửa
-                  </button>
-                  <Link 
-                    href={`/courses/${course.course_id}`} 
-                    className="flex-1 flex items-center justify-center py-2 bg-blue-50 text-blue-600 font-bold rounded-xl hover:bg-blue-100 border-2 border-blue-50 transition-colors"
-                  >
-                    📚 Chi tiết
-                  </Link>
-                </div>
+              <div className="px-5 py-3 bg-[var(--bg-canvas)]/60 border-t border-[var(--border-subtle)] flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEditModal(course)}
+                  className="flex-1 min-h-[38px] py-1.5 px-3 bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] text-sm font-medium rounded-[var(--radius-sm)] transition-colors duration-150 ease-out inline-flex items-center justify-center gap-1.5"
+                >
+                  <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Sửa</span>
+                </button>
+                <Link
+                  href={`/courses/${course.course_id}`}
+                  className="flex-1 min-h-[38px] py-1.5 px-3 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-sm)] transition-colors duration-150 ease-out inline-flex items-center justify-center"
+                >
+                  Chi tiết
+                </Link>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
-      {/* MODAL TẠO / SỬA MÔN HỌC */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden transform transition-all">
-            <div className={`p-6 text-white flex justify-between items-center ${editingCourse ? 'bg-amber-500' : 'bg-blue-500'}`}>
-              <h2 className="text-2xl font-bold">{editingCourse ? '✏️ Cập Nhật Môn Học' : '✨ Tạo Môn Mới'}</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-white hover:rotate-90 transition-transform text-2xl">✖</button>
-            </div>
-            
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {/* TRƯỜNG ẨN ĐỂ LƯU ID KHI SỬA */}
-              {editingCourse && <input type="hidden" name="course_id" value={editingCourse.course_id} />}
+      <Modal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingCourse ? 'Chỉnh sửa môn học' : 'Tạo môn học mới'}
+        maxWidth="md"
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {editingCourse && (
+            <input type="hidden" name="course_id" value={editingCourse.course_id} />
+          )}
 
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Tên Môn Học *</label>
-                <input name="name" defaultValue={editingCourse?.name} required placeholder="VD: Toán Tư Duy Lớp 3" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors" />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Mã Môn Học *</label>
-                <input name="code" defaultValue={editingCourse?.code} required placeholder="VD: TOAN03" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors font-mono uppercase" />
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Màu sắc chủ đạo</label>
-                <div className="flex gap-3">
-                  {['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6'].map(color => (
-                    <label key={color} className="cursor-pointer flex-1">
-                      <input type="radio" name="theme_color" value={color} className="peer sr-only" defaultChecked={editingCourse ? editingCourse.theme_color === color : color === '#3B82F6'} />
-                      <div className="h-10 rounded-xl border-4 border-transparent peer-checked:border-gray-800 transition-all" style={{ backgroundColor: color }}></div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Mô tả ngắn</label>
-                <textarea name="description" defaultValue={editingCourse?.description ?? ''} rows={3} placeholder="Giới thiệu đôi nét..." className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors resize-none"></textarea>
-              </div>
-
-              <div>
-                 <label className="block text-sm font-bold text-gray-700 mb-1">Icon đại diện (Emoji)</label>
-                 <input name="thumbnail_url" defaultValue={editingCourse?.thumbnail_url ?? ''} placeholder="VD: 🐯, 🚀, 🍎" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors text-2xl" />
-              </div>
-
-              {message && (
-                <div className={`p-3 rounded-xl text-sm font-bold text-center ${message.includes('✅') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                  {message}
-                </div>
-              )}
-
-              <button type="submit" disabled={isSubmitting} className={`w-full py-4 mt-4 text-white text-lg font-bold rounded-xl transition-colors disabled:opacity-50 ${editingCourse ? 'bg-amber-500 hover:bg-amber-600' : 'bg-blue-500 hover:bg-blue-600'}`}>
-                {isSubmitting ? '⏳ ĐANG LƯU...' : (editingCourse ? 'LƯU THAY ĐỔI' : 'TẠO MÔN HỌC')}
-              </button>
-            </form>
+          <div>
+            <label className="block text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+              Tên môn học
+            </label>
+            <input
+              name="name"
+              defaultValue={editingCourse?.name ?? ''}
+              required
+              placeholder="VD: Toán lớp 5"
+              className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)]"
+            />
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+              Mã môn học
+            </label>
+            <input
+              name="code"
+              defaultValue={editingCourse?.code ?? ''}
+              required
+              placeholder="VD: TOAN05"
+              className="w-full px-3.5 py-2.5 text-sm font-mono uppercase border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+              Mô tả ngắn
+            </label>
+            <textarea
+              name="description"
+              defaultValue={editingCourse?.description ?? ''}
+              rows={3}
+              placeholder="Giới thiệu đôi nét về môn học..."
+              className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] resize-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full min-h-[44px] py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-semibold rounded-[var(--radius-md)] transition-colors duration-150 ease-out disabled:opacity-50"
+          >
+            {isSubmitting ? 'Đang lưu...' : editingCourse ? 'Lưu thay đổi' : 'Tạo môn học'}
+          </button>
+        </form>
+      </Modal>
+
       <ConfirmDialog
         open={confirmDeleteCourse !== null}
         title="Xóa môn học"
-        description={`Bạn có chắc chắn muốn xóa môn "${confirmDeleteCourse?.name ?? ''}" không? Mọi dữ liệu liên quan sẽ bị mất vĩnh viễn!`}
+        description={`Bạn có chắc chắn muốn xóa môn "${confirmDeleteCourse?.name ?? ''}" không? Mọi dữ liệu liên quan sẽ bị mất vĩnh viễn.`}
         confirmLabel="Xóa môn học"
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Maximize2, Send, ShieldAlert } from 'lucide-react';
 import type { QuestionDTO } from '@/lib/types';
 import type { ExamAnswerValue } from './ExamQuestionCard';
 
@@ -25,17 +26,20 @@ export function ExamNavigator({
   formatTime: (sec: number) => string;
 }) {
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4">
       {!isHomework && (
-        <div className="bg-rose-50 border border-rose-200 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3">
-          <div className="flex items-start gap-3">
-            <span className="text-rose-500 text-2xl shrink-0">🛡️</span>
+        <div className="bg-[var(--brand-accent-tint)] border border-[var(--brand-accent)]/30 rounded-[var(--radius-lg)] p-4 space-y-3">
+          <div className="flex items-start gap-2.5">
+            <ShieldAlert
+              className="w-4 h-4 text-[var(--brand-accent)] shrink-0 mt-0.5"
+              strokeWidth={1.75}
+            />
             <div>
-              <p className="text-rose-600 font-black text-xs uppercase tracking-widest">
-                CHẾ ĐỘ THI NGHIÊM NGẶT
+              <p className="text-xs font-semibold text-[var(--brand-accent)]">
+                Chế độ thi nghiêm ngặt
               </p>
-              <p className="text-gray-600 text-xs font-medium mt-0.5 leading-relaxed">
-                Khóa F12, chuột phải, copy/paste. Vi phạm 3 lần sẽ tự động hủy bài thi 0 điểm.
+              <p className="text-xs text-[var(--ink-secondary)] mt-1 leading-relaxed">
+                Khóa F12, chuột phải, sao chép. Vi phạm 3 lần sẽ hủy bài thi.
               </p>
             </div>
           </div>
@@ -44,36 +48,33 @@ export function ExamNavigator({
             <button
               type="button"
               onClick={onRequestFullscreen}
-              className="w-full min-h-[40px] py-2 px-3 bg-rose-500 hover:bg-rose-600 text-white text-xs font-black rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5"
+              className="w-full min-h-[38px] py-2 px-3 bg-[var(--brand-accent)] hover:opacity-90 text-white text-xs font-semibold rounded-[var(--radius-sm)] transition-opacity duration-150 ease-out flex items-center justify-center gap-1.5"
             >
-              <span>⛶</span> Bật Toàn Màn Hình
+              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>Bật toàn màn hình</span>
             </button>
           )}
         </div>
       )}
 
       {timeLeft !== null && (
-        <div className="bg-white rounded-3xl p-5 border-2 border-gray-100 shadow-xs">
-          <div
-            className={`text-center p-4 rounded-2xl border-2 transition-colors ${
-              timeLeft < 300
-                ? 'bg-rose-50 border-rose-200 text-rose-600 animate-pulse'
-                : 'bg-sky-50 border-sky-200 text-sky-600'
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-4 border border-[var(--border-subtle)] text-center">
+          <p className="text-xs font-medium text-[var(--ink-muted)] mb-1">Thời gian còn lại</p>
+          <p
+            className={`text-3xl font-semibold font-mono tabular-nums ${
+              timeLeft < 300 ? 'text-[var(--status-danger)]' : 'text-[var(--brand-primary)]'
             }`}
           >
-            <p className="text-[10px] font-black uppercase tracking-widest mb-1 opacity-70">
-              Thời gian còn lại
-            </p>
-            <p className="text-3xl sm:text-4xl font-black font-mono">{formatTime(timeLeft)}</p>
-          </div>
+            {formatTime(timeLeft)}
+          </p>
         </div>
       )}
 
-      <div className="bg-white rounded-3xl p-5 border-2 border-gray-100 shadow-xs">
-        <p className="text-xs font-black uppercase tracking-widest text-gray-400 mb-4 pb-3 border-b border-gray-100 text-center">
-          Tiến độ làm bài
+      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-4 border border-[var(--border-subtle)]">
+        <p className="text-xs font-medium text-[var(--ink-muted)] mb-3 pb-2.5 border-b border-[var(--border-subtle)]">
+          Danh sách câu hỏi
         </p>
-        <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-4 xl:grid-cols-5 gap-2 mb-6">
+        <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-4 gap-2 mb-5">
           {questions.map((q, idx) => {
             const answered = answers[q.question_id] !== undefined && answers[q.question_id] !== '';
             return (
@@ -85,10 +86,10 @@ export function ExamNavigator({
                     .getElementById(`question-${q.question_id}`)
                     ?.scrollIntoView({ behavior: 'smooth' })
                 }
-                className={`aspect-square min-h-[38px] rounded-xl font-black text-sm flex items-center justify-center border-2 transition-all ${
+                className={`aspect-square min-h-[38px] rounded-[var(--radius-sm)] font-mono tabular-nums font-medium text-sm flex items-center justify-center border transition-colors duration-150 ease-out ${
                   answered
-                    ? 'bg-sky-500 border-sky-400 text-white shadow-xs'
-                    : 'bg-gray-50 border-gray-200 text-gray-500 hover:border-gray-300'
+                    ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
+                    : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 {idx + 1}
@@ -100,9 +101,10 @@ export function ExamNavigator({
           type="button"
           onClick={onOpenSubmit}
           disabled={isSubmitting}
-          className="w-full min-h-[48px] py-3.5 bg-emerald-500 text-white font-black rounded-2xl hover:bg-emerald-400 shadow-[0_3px_0_rgb(5,150,105)] active:translate-y-[2px] disabled:opacity-50"
+          className="w-full min-h-[44px] py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-semibold rounded-[var(--radius-md)] transition-colors duration-150 ease-out disabled:opacity-50 inline-flex items-center justify-center gap-2"
         >
-          {isSubmitting ? 'ĐANG XỬ LÝ...' : '🚀 NỘP BÀI THI'}
+          <Send className="w-4 h-4" strokeWidth={1.75} />
+          <span>{isSubmitting ? 'Đang nộp bài...' : 'Nộp bài thi'}</span>
         </button>
       </div>
     </div>

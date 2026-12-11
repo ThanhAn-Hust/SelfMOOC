@@ -10,7 +10,6 @@ import {
   GraduationCap,
   KeyRound,
   Mail,
-  Rocket,
   User,
   Users,
 } from 'lucide-react';
@@ -65,23 +64,24 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-6 bg-[var(--color-surface)] p-6 sm:p-10 rounded-3xl shadow-xl border border-[var(--color-border)]">
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 mb-1">
-            <Rocket className="w-6 h-6" />
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] py-10 px-4 sm:px-6">
+      <div className="max-w-md w-full space-y-6 bg-[var(--bg-surface)] p-6 sm:p-8 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] shadow-xs">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-[var(--brand-primary)] font-semibold text-sm">
+            <BookOpen className="w-4 h-4" strokeWidth={1.75} />
+            <span>SelfMOOC</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--color-ink)]">
-            {mode === 'login' ? 'Đăng nhập SelfMOOC' : 'Tạo tài khoản'}
+          <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            {mode === 'login' ? 'Đăng nhập tài khoản' : 'Tạo tài khoản mới'}
           </h1>
-          <p className="text-sm sm:text-base font-medium text-[var(--color-muted)]">
+          <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
             {mode === 'login'
-              ? 'Chọn vai trò và nhập thông tin đăng nhập của bạn.'
+              ? 'Chọn vai trò của bạn và nhập thông tin để tiếp tục.'
               : 'Dành cho Giảng viên và Phụ huynh.'}
           </p>
         </div>
 
-        <div className="flex justify-between gap-2 bg-slate-100 p-1.5 rounded-2xl">
+        <div className="grid grid-cols-3 gap-1.5 bg-[var(--bg-subtle)] p-1 rounded-[var(--radius-md)]">
           {mode === 'login' && (
             <button
               type="button"
@@ -89,14 +89,14 @@ export default function AuthPage() {
                 setRole('student');
                 setErrorMsg('');
               }}
-              className={`flex-1 flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition-colors ${
+              className={`min-h-[42px] flex items-center justify-center gap-1.5 px-2 py-2 rounded-[var(--radius-sm)] text-xs sm:text-sm font-medium transition-colors duration-150 ease-out ${
                 role === 'student'
-                  ? 'bg-amber-400 text-amber-950 shadow-sm'
-                  : 'bg-white text-slate-600 hover:bg-slate-50'
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
               }`}
             >
-              <GraduationCap className="w-5 h-5 mb-1" />
-              <span className="text-xs sm:text-sm font-bold whitespace-nowrap">Học sinh</span>
+              <GraduationCap className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+              <span className="whitespace-nowrap">Học sinh</span>
             </button>
           )}
 
@@ -106,14 +106,16 @@ export default function AuthPage() {
               setRole('teacher');
               setErrorMsg('');
             }}
-            className={`flex-1 flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition-colors ${
+            className={`min-h-[42px] flex items-center justify-center gap-1.5 px-2 py-2 rounded-[var(--radius-sm)] text-xs sm:text-sm font-medium transition-colors duration-150 ease-out ${
+              mode === 'register' ? 'col-span-1' : ''
+            } ${
               role === 'teacher'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 hover:bg-slate-50'
+                ? 'bg-[var(--brand-primary)] text-white'
+                : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
             }`}
           >
-            <BookOpen className="w-5 h-5 mb-1" />
-            <span className="text-xs sm:text-sm font-bold whitespace-nowrap">Giáo viên</span>
+            <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span className="whitespace-nowrap">Giáo viên</span>
           </button>
 
           <button
@@ -122,14 +124,14 @@ export default function AuthPage() {
               setRole('parent');
               setErrorMsg('');
             }}
-            className={`flex-1 flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition-colors ${
+            className={`min-h-[42px] flex items-center justify-center gap-1.5 px-2 py-2 rounded-[var(--radius-sm)] text-xs sm:text-sm font-medium transition-colors duration-150 ease-out ${
               role === 'parent'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'bg-white text-slate-600 hover:bg-slate-50'
+                ? 'bg-[var(--brand-primary)] text-white'
+                : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-surface)]'
             }`}
           >
-            <Users className="w-5 h-5 mb-1" />
-            <span className="text-xs sm:text-sm font-bold whitespace-nowrap">Phụ huynh</span>
+            <Users className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <span className="whitespace-nowrap">Phụ huynh</span>
           </button>
         </div>
 
@@ -138,14 +140,14 @@ export default function AuthPage() {
 
           {mode === 'register' && (
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1.5">
-                <User className="w-4 h-4 text-slate-500" />
+              <label className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+                <User className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.75} />
                 Họ và tên
               </label>
               <input
                 name="name"
                 type="text"
-                className="w-full px-4 py-3 text-base border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-blue-600 placeholder-slate-400"
+                className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] placeholder:text-[var(--ink-muted)]"
                 placeholder="Nhập họ và tên..."
               />
             </div>
@@ -153,92 +155,92 @@ export default function AuthPage() {
 
           {role === 'student' && mode === 'login' ? (
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1.5">
-                <BadgeCheck className="w-4 h-4 text-slate-500" />
-                Mã học sinh (ID)
+              <label className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+                <BadgeCheck className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.75} />
+                Mã học sinh
               </label>
               <input
                 name="student_code"
                 type="text"
-                className="w-full px-4 py-3 text-base font-bold text-slate-900 bg-white border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-blue-600 placeholder-slate-400"
-                placeholder="VD: HS2026..."
+                className="w-full px-3.5 py-2.5 text-sm font-mono bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] placeholder:text-[var(--ink-muted)]"
+                placeholder="VD: HS2026"
               />
             </div>
           ) : (
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1.5">
-                <Mail className="w-4 h-4 text-slate-500" />
+              <label className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+                <Mail className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.75} />
                 Địa chỉ email
               </label>
               <input
                 name="email"
                 type="text"
-                className="w-full px-4 py-3 text-base font-bold text-slate-900 bg-white border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-blue-600 placeholder-slate-400"
+                className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] placeholder:text-[var(--ink-muted)]"
                 placeholder="name@example.com"
               />
             </div>
           )}
 
           <div>
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1.5">
-              <KeyRound className="w-4 h-4 text-slate-500" />
+            <label className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+              <KeyRound className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.75} />
               Mật khẩu
             </label>
             <input
               name="password_raw"
               type="password"
-              className="w-full px-4 py-3 text-base font-bold text-slate-900 bg-white border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-blue-600 placeholder-slate-400 tracking-widest"
+              className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] placeholder:text-[var(--ink-muted)]"
               placeholder="••••••••"
             />
           </div>
 
           {mode === 'register' && (
             <div>
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-1.5">
-                <KeyRound className="w-4 h-4 text-slate-500" />
+              <label className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-secondary)] mb-1.5">
+                <KeyRound className="w-4 h-4 text-[var(--ink-muted)]" strokeWidth={1.75} />
                 Xác nhận mật khẩu
               </label>
               <input
                 name="confirm_password_raw"
                 type="password"
-                className="w-full px-4 py-3 text-base font-bold text-slate-900 bg-white border-2 border-slate-200 rounded-2xl focus:outline-none focus:border-blue-600 placeholder-slate-400 tracking-widest"
+                className="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] placeholder:text-[var(--ink-muted)]"
                 placeholder="Nhập lại mật khẩu..."
               />
             </div>
           )}
 
           {errorMsg && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-600 text-sm font-bold flex items-center justify-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div className="p-3 bg-rose-50 border border-[var(--status-danger)]/30 rounded-[var(--radius-md)] text-[var(--status-danger)] text-xs sm:text-sm font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="pt-2">
+          <div className="pt-1">
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full min-h-[48px] py-3.5 px-4 text-base font-extrabold text-white rounded-2xl transition-colors flex items-center justify-center gap-2 ${
+              className={`w-full min-h-[44px] py-2.5 px-4 text-sm sm:text-base font-semibold text-white rounded-[var(--radius-md)] transition-colors duration-150 ease-out flex items-center justify-center gap-2 ${
                 isLoading
-                  ? 'bg-slate-400 cursor-not-allowed shadow-none'
-                  : 'bg-blue-600 hover:bg-blue-700 shadow-[0_4px_0_rgb(29,78,216)] active:translate-y-[2px]'
+                  ? 'bg-[var(--ink-muted)] cursor-not-allowed'
+                  : 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)]'
               }`}
             >
               <span>
                 {isLoading ? 'Đang xử lý...' : mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}
               </span>
-              {!isLoading && <ArrowRight className="w-4 h-4" />}
+              {!isLoading && <ArrowRight className="w-4 h-4" strokeWidth={1.75} />}
             </button>
           </div>
         </form>
 
-        <div className="text-center pt-4 border-t border-slate-100">
-          <p className="text-sm font-medium text-slate-600">
+        <div className="text-center pt-4 border-t border-[var(--border-subtle)]">
+          <p className="text-sm text-[var(--ink-muted)]">
             {mode === 'login' ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
             <button
               type="button"
               onClick={toggleMode}
-              className="font-bold text-blue-600 hover:text-blue-700 transition-colors underline underline-offset-4"
+              className="font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] transition-colors duration-150 ease-out underline underline-offset-4"
             >
               {mode === 'login' ? 'Đăng ký ngay' : 'Đăng nhập'}
             </button>

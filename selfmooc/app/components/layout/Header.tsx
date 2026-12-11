@@ -73,29 +73,27 @@ export default function Header({ user }: { user?: AuthUser | null }) {
     user?.role === 'teacher' ? BookOpen : user?.role === 'parent' ? Users : GraduationCap;
 
   return (
-    <header className="bg-[var(--color-surface)]/95 backdrop-blur-md border-b border-[var(--color-border)] px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 sticky top-0 z-30">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <button
           type="button"
           data-testid="sidebar-toggle-btn"
           onClick={toggleSidebar}
-          className="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shrink-0"
+          className="lg:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[var(--radius-md)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:bg-[var(--border-subtle)] transition-colors duration-150 ease-out shrink-0"
           aria-label="Mở menu điều hướng"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="w-5 h-5" strokeWidth={1.75} />
         </button>
 
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[var(--color-muted)] truncate">
-            {getGreeting()}
+          <p className="text-xs text-[var(--ink-muted)] truncate">{getGreeting()}</p>
+          <p className="text-sm sm:text-[15px] font-semibold text-[var(--ink-primary)] truncate">
+            {user?.name ? user.name : 'SelfMOOC'}
           </p>
-          <h2 className="text-sm sm:text-lg font-extrabold text-[var(--color-ink)] truncate">
-            {user?.name ? `${user.name}` : 'SelfMOOC'}
-          </h2>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
@@ -103,11 +101,11 @@ export default function Header({ user }: { user?: AuthUser | null }) {
             onClick={() => setShowNotifs((prev) => !prev)}
             aria-label="Thông báo"
             aria-expanded={showNotifs}
-            className="relative min-w-[42px] min-h-[42px] p-2 bg-[var(--color-surface)] text-slate-700 rounded-xl hover:bg-slate-50 transition-colors border border-[var(--color-border)] flex items-center justify-center"
+            className="relative min-w-[40px] min-h-[40px] p-2 bg-[var(--bg-surface)] text-[var(--ink-secondary)] rounded-[var(--radius-md)] hover:bg-[var(--bg-subtle)] transition-colors duration-150 ease-out border border-[var(--border-subtle)] flex items-center justify-center"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-[18px] h-[18px]" strokeWidth={1.75} />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 bg-rose-600 border-2 border-white rounded-full flex items-center justify-center text-[10px] text-white font-black">
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-[var(--brand-accent)] border-2 border-[var(--bg-surface)] rounded-full flex items-center justify-center text-[10px] font-mono tabular-nums text-white font-semibold">
                 {unreadCount}
               </span>
             )}
@@ -116,50 +114,48 @@ export default function Header({ user }: { user?: AuthUser | null }) {
           {showNotifs && (
             <div
               data-testid="notification-dropdown"
-              className="fixed sm:absolute inset-x-4 sm:inset-x-auto sm:right-0 top-16 sm:top-auto sm:mt-3 sm:w-96 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl overflow-hidden z-50"
+              className="fixed sm:absolute inset-x-4 sm:inset-x-auto sm:right-0 top-16 sm:top-auto sm:mt-2 sm:w-96 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-lg)] shadow-lg overflow-hidden z-50"
             >
-              <div className="p-4 border-b border-[var(--color-border)] bg-slate-50 flex justify-between items-center">
-                <h3 className="text-base font-black text-[var(--color-ink)] whitespace-nowrap">
+              <div className="p-3.5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/60 flex justify-between items-center">
+                <h3 className="text-sm font-semibold text-[var(--ink-primary)] whitespace-nowrap">
                   Thông báo
                 </h3>
-                <span className="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-bold">
+                <span className="text-xs font-mono tabular-nums bg-[var(--brand-tint)] text-[var(--brand-primary)] px-2 py-0.5 rounded-[var(--radius-sm)] font-medium">
                   {unreadCount} mới
                 </span>
               </div>
 
-              <div className="max-h-[60dvh] sm:max-h-[400px] overflow-y-auto custom-scrollbar">
+              <div className="max-h-[60dvh] sm:max-h-[380px] overflow-y-auto custom-scrollbar">
                 {notifications.length === 0 ? (
-                  <div className="p-8 text-center text-[var(--color-muted)] font-bold flex flex-col items-center gap-2">
-                    <Inbox className="w-8 h-8 text-slate-300" />
+                  <div className="p-8 text-center text-[var(--ink-muted)] text-sm font-medium flex flex-col items-center gap-2">
+                    <Inbox className="w-7 h-7 text-[var(--border-strong)]" strokeWidth={1.75} />
                     <span>Chưa có thông báo nào</span>
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-[var(--border-subtle)]">
                     {notifications.map((n) => (
                       <div
                         key={n._id}
                         onClick={() => handleNotifClick(n)}
-                        className={`p-4 hover:bg-slate-50 cursor-pointer transition-colors ${
-                          !n.is_read ? 'bg-blue-50/50' : 'bg-white'
+                        className={`p-3.5 hover:bg-[var(--bg-canvas)] cursor-pointer transition-colors duration-150 ease-out ${
+                          !n.is_read ? 'bg-[var(--brand-tint)]/40' : 'bg-[var(--bg-surface)]'
                         }`}
                       >
                         <div className="flex justify-between items-start gap-2 mb-1">
                           <h4
                             className={`text-sm ${
-                              !n.is_read ? 'font-bold text-slate-900' : 'font-semibold text-slate-500'
+                              !n.is_read
+                                ? 'font-semibold text-[var(--ink-primary)]'
+                                : 'font-medium text-[var(--ink-secondary)]'
                             }`}
                           >
                             {n.title}
                           </h4>
                           {!n.is_read && (
-                            <span className="w-2 h-2 bg-rose-600 rounded-full mt-1.5 shrink-0" />
+                            <span className="w-2 h-2 bg-[var(--brand-accent)] rounded-full mt-1.5 shrink-0" />
                           )}
                         </div>
-                        <p
-                          className={`text-xs sm:text-sm line-clamp-2 leading-relaxed ${
-                            !n.is_read ? 'text-slate-600 font-medium' : 'text-slate-400'
-                          }`}
-                        >
+                        <p className="text-xs sm:text-sm text-[var(--ink-muted)] line-clamp-2 leading-relaxed">
                           {n.body}
                         </p>
                       </div>
@@ -172,23 +168,21 @@ export default function Header({ user }: { user?: AuthUser | null }) {
         </div>
 
         <Link href="/profile" aria-label="Hồ sơ cá nhân">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 bg-blue-600 rounded-full p-0.5 shadow-xs hover:bg-blue-700 transition-colors">
-            <div className="w-full h-full bg-white rounded-full flex items-center justify-center text-blue-600 overflow-hidden">
-              {user?.avatar_url ? (
-                <Image
-                  src={user.avatar_url}
-                  alt="avatar"
-                  width={44}
-                  height={44}
-                  unoptimized
-                  className="w-full h-full object-cover"
-                />
-              ) : user ? (
-                <RoleIcon className="w-5 h-5" />
-              ) : (
-                <User className="w-5 h-5" />
-              )}
-            </div>
+          <div className="w-10 h-10 rounded-full border border-[var(--border-strong)] bg-[var(--brand-tint)] text-[var(--brand-primary)] flex items-center justify-center overflow-hidden hover:border-[var(--brand-primary)] transition-colors duration-150 ease-out">
+            {user?.avatar_url ? (
+              <Image
+                src={user.avatar_url}
+                alt="avatar"
+                width={40}
+                height={40}
+                unoptimized
+                className="w-full h-full object-cover"
+              />
+            ) : user ? (
+              <RoleIcon className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            ) : (
+              <User className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            )}
           </div>
         </Link>
       </div>

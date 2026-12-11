@@ -1,17 +1,32 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
+import { Be_Vietnam_Pro, Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "./components/ui/ToastProvider";
 
-const nunito = Nunito({
+const bricolage = Bricolage_Grotesque({
   subsets: ["vietnamese", "latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const beVietnam = Be_Vietnam_Pro({
+  subsets: ["vietnamese", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["vietnamese", "latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "SelfMOOC - Vô Học Thôi!",
-  description: "Nền tảng học tập vui nhộn dành cho học sinh tiểu học",
+  title: "SelfMOOC - Nền tảng học tập",
+  description: "Nền tảng học tập và quản lý lớp học trực tuyến",
 };
 
 export default function RootLayout({
@@ -20,8 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
-      <body className={`${nunito.className} antialiased bg-gray-50`}>
+    <html
+      lang="vi"
+      className={`${bricolage.variable} ${beVietnam.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="font-sans antialiased bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

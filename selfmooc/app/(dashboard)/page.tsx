@@ -12,12 +12,14 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
+    <div className="max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-extrabold text-gray-800">
-            Chào mừng quay trở lại, <span className="text-blue-600">{user.name}</span>! 👋
+        <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          Chào mừng trở lại, <span className="text-[var(--brand-primary)]">{user.name}</span>
         </h1>
-        <p className="text-gray-500">Đây là tóm tắt hoạt động của bạn trong ngày hôm nay.</p>
+        <p className="text-sm text-[var(--ink-muted)] leading-relaxed">
+          Tóm tắt lịch học, tiến độ và hoạt động của bạn trong ngày hôm nay.
+        </p>
       </div>
 
       {user.role === 'teacher' && <TeacherDashboard />}

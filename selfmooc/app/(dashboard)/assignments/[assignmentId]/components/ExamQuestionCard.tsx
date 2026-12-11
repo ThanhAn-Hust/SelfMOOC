@@ -19,39 +19,43 @@ export function ExamQuestionCard({
   return (
     <div
       id={`question-${question.question_id}`}
-      className="bg-white rounded-3xl p-5 sm:p-8 border-2 border-gray-100 shadow-xs scroll-mt-24"
+      className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] scroll-mt-24"
     >
-      <div className="flex justify-between items-center mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-gray-100 gap-2">
-        <h3 className="text-base sm:text-lg font-bold text-sky-600">
-          Câu {index + 1}{' '}
-          <span className="text-xs text-gray-400 font-bold ml-1 sm:ml-2">
+      <div className="flex justify-between items-center mb-4 pb-3 border-b border-[var(--border-subtle)] gap-2">
+        <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">
+          Câu <span className="font-mono tabular-nums">{index + 1}</span>
+          <span className="text-xs text-[var(--ink-muted)] font-mono tabular-nums font-normal ml-2">
             ({question.points} điểm)
           </span>
-        </h3>
-        <span className="text-[10px] font-bold bg-gray-100 text-gray-500 px-2 py-1 rounded-md border border-gray-200 uppercase shrink-0">
-          {question.question_type.replace('_', ' ')}
+        </h2>
+        <span className="text-xs font-medium bg-[var(--bg-subtle)] text-[var(--ink-secondary)] px-2.5 py-0.5 rounded-[var(--radius-sm)] shrink-0">
+          {question.question_type === 'multiple_choice'
+            ? 'Trắc nghiệm'
+            : question.question_type === 'true_false'
+              ? 'Đúng / Sai'
+              : 'Tự luận'}
         </span>
       </div>
 
-      <div className="text-gray-800 font-bold text-base sm:text-lg mb-6 leading-relaxed select-none whitespace-pre-wrap">
+      <div className="text-[var(--ink-primary)] text-[15px] mb-5 leading-relaxed select-none whitespace-pre-wrap">
         {question.content?.text}
       </div>
 
       {question.content?.media && question.content.media.length > 0 && (
-        <div className="mb-6">
+        <div className="mb-5">
           <Image
             src={question.content.media[0].url}
             alt="Minh họa"
             width={480}
             height={320}
             unoptimized
-            className="max-h-72 w-auto rounded-2xl border-2 border-gray-100 shadow-xs pointer-events-none select-none object-contain"
+            className="max-h-72 w-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] pointer-events-none select-none object-contain"
           />
         </div>
       )}
 
       {question.question_type === 'multiple_choice' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {question.content?.options?.map((opt, optIdx) => {
             const isSelected = answer === optIdx;
             return (
@@ -59,24 +63,22 @@ export function ExamQuestionCard({
                 type="button"
                 key={optIdx}
                 onClick={() => onSelect(question.question_id, optIdx)}
-                className={`flex items-center text-left gap-3 sm:gap-4 p-3.5 sm:p-4 min-h-[48px] rounded-2xl border-2 transition-all outline-none ${
+                className={`flex items-center text-left gap-3 p-3.5 min-h-[44px] rounded-[var(--radius-md)] border transition-colors duration-150 ease-out outline-none ${
                   isSelected
-                    ? 'bg-sky-50 border-sky-500 shadow-xs'
-                    : 'bg-gray-50 border-gray-200 hover:border-sky-300'
+                    ? 'bg-[var(--brand-tint)] border-[var(--brand-primary)] text-[var(--brand-primary)]'
+                    : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 <div
-                  className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${
-                    isSelected ? 'border-sky-500 bg-sky-500' : 'border-gray-300 bg-white'
+                  className={`w-4 h-4 shrink-0 rounded-full border flex items-center justify-center ${
+                    isSelected
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]'
+                      : 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
                   }`}
                 >
-                  {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
+                  {isSelected && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                 </div>
-                <span
-                  className={`font-bold text-sm sm:text-base ${
-                    isSelected ? 'text-sky-700' : 'text-gray-600'
-                  }`}
-                >
+                <span className="text-sm font-medium">
                   {opt.label}. {opt.text}
                 </span>
               </button>
@@ -86,28 +88,28 @@ export function ExamQuestionCard({
       )}
 
       {question.question_type === 'true_false' && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => onSelect(question.question_id, true)}
-            className={`min-h-[48px] py-3.5 font-bold rounded-2xl border-2 transition-all ${
+            className={`min-h-[44px] py-2.5 text-sm font-semibold rounded-[var(--radius-md)] border transition-colors duration-150 ease-out ${
               answer === true
-                ? 'bg-emerald-50 border-emerald-500 text-emerald-600 shadow-xs'
-                : 'bg-gray-50 border-gray-200 text-gray-500 hover:border-emerald-300'
+                ? 'bg-[var(--brand-tint)] border-[var(--brand-primary)] text-[var(--brand-primary)]'
+                : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
             }`}
           >
-            ĐÚNG
+            Đúng
           </button>
           <button
             type="button"
             onClick={() => onSelect(question.question_id, false)}
-            className={`min-h-[48px] py-3.5 font-bold rounded-2xl border-2 transition-all ${
+            className={`min-h-[44px] py-2.5 text-sm font-semibold rounded-[var(--radius-md)] border transition-colors duration-150 ease-out ${
               answer === false
-                ? 'bg-rose-50 border-rose-500 text-rose-600 shadow-xs'
-                : 'bg-gray-50 border-gray-200 text-gray-500 hover:border-rose-300'
+                ? 'bg-[var(--brand-accent-tint)] border-[var(--brand-accent)] text-[var(--brand-accent)]'
+                : 'bg-[var(--bg-canvas)] border-[var(--border-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
             }`}
           >
-            SAI
+            Sai
           </button>
         </div>
       )}
@@ -115,10 +117,10 @@ export function ExamQuestionCard({
       {question.question_type === 'essay' && (
         <textarea
           rows={6}
-          className="w-full bg-gray-50 border-2 border-gray-200 rounded-2xl p-4 focus:border-sky-500 focus:bg-white transition-colors outline-none text-gray-800 font-medium placeholder:text-gray-400"
+          className="w-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] p-3.5 text-sm focus:border-[var(--brand-primary)] focus:bg-[var(--bg-surface)] transition-colors duration-150 ease-out outline-none text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
           value={typeof answer === 'string' ? answer : ''}
           onChange={(e) => onSelect(question.question_id, e.target.value)}
-          placeholder="Nhập bài làm của bạn vào đây..."
+          placeholder="Nhập bài làm của bạn..."
         />
       )}
     </div>

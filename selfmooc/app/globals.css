@@ -1,26 +1,38 @@
-/* hallmark:v2.0.0 | theme:selfmooc-locked | genre:modern-minimal | scope:app */
-/* critique: tokenized colors, clip overflow, focus-visible, reduced-motion, no transition-all */
+/* hallmark:v2.0.0 | theme:paper-and-chalkboard | genre:editorial | scope:app */
+/* critique: tokenized Paper & Chalkboard palette, 90/8/2 discipline, clip overflow, focus-visible, reduced-motion */
 @import "tailwindcss";
 
 :root {
-  --color-bg: #f4f7fb;
-  --color-surface: #ffffff;
-  --color-ink: #111827;
-  --color-muted: #6b7280;
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
-  --color-accent-ink: #ffffff;
-  --color-border: #e2e8f0;
-  --color-success: #059669;
-  --color-warning: #d97706;
-  --color-danger: #e11d48;
-  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --bg-canvas: #F7F5F0;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFECE4;
+  --border-subtle: #E4DFD3;
+  --border-strong: #CFC8B8;
+
+  --ink-primary: #1C1B18;
+  --ink-secondary: #4A463E;
+  --ink-muted: #6B665C;
+
+  --brand-primary: #1F5E5B;
+  --brand-primary-hover: #184C49;
+  --brand-tint: #E6F0EF;
+
+  --brand-accent: #D4652A;
+  --brand-accent-tint: #FBECE3;
+
+  --status-success: #2B7A4B;
+  --status-danger: #C43E3E;
+  --status-warning: #B7791F;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 }
 
 @theme inline {
-  --color-background: var(--color-bg);
-  --color-foreground: var(--color-ink);
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--ink-primary);
+  --font-display: var(--font-display);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 }
@@ -28,21 +40,22 @@
 html,
 body {
   overflow-x: clip;
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
 
 h1,
 h2,
 h3,
 h4 {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
   overflow-wrap: break-word;
   min-width: 0;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
 
@@ -67,10 +80,10 @@ h4 {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--border-strong);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--ink-muted);
 }
