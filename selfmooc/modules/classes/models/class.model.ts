@@ -106,7 +106,7 @@ export async function getClassAndCourseDocumentsDB(classId: number) {
     const courseId = courseRes.rows[0]?.course_id;
 
     // 2. Lấy tài liệu: Hoặc của Khóa học, hoặc tải riêng cho Lớp này
-    let query = `
+    const query = `
       SELECT document_id, title, description, doc_type, file_ext, course_id, class_id, created_at
       FROM document
       WHERE class_id = $1 ${courseId ? 'OR course_id = $2' : ''}

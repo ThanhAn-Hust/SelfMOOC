@@ -112,7 +112,17 @@ export async function toggleCoursePublishDB(courseId: number, teacherId: number,
   }
 }
 // 4. Cập nhật khóa học
-export async function updateCourseDB(courseId: number, teacherId: number, data: any) {
+export async function updateCourseDB(
+  courseId: number,
+  teacherId: number,
+  data: {
+    name: string;
+    code: string;
+    description?: string;
+    thumbnail_url?: string;
+    theme_color?: string;
+  }
+) {
   const client = await pgPool.connect();
   try {
     const query = `

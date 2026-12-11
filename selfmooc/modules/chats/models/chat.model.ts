@@ -1,6 +1,4 @@
-import { pgPool } from '@/lib/db';
-import { getMongoDb } from '@/lib/db';
-import { ObjectId } from 'mongodb';
+import { pgPool, getMongoDb } from '@/lib/db';
 
 // 1. Tìm phụ huynh của các sinh viên trong một lớp (Dùng cho giảng viên)
 export async function getParentsByClassDB(classId: number) {
@@ -28,7 +26,7 @@ export async function getOrCreateConversationDB(tId: number, pId: number, sId: n
     pg_student_id: Number(sId) 
   };
 
-  let conv = await db.collection('parent_teacher_conversations').findOne(filter);
+  const conv = await db.collection('parent_teacher_conversations').findOne(filter);
   
   if (!conv) {
     const result = await db.collection('parent_teacher_conversations').insertOne({

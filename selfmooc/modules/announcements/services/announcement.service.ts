@@ -9,7 +9,7 @@ import {
 export async function createClassAnnouncementService(
   teacherId: number, 
   classId: number, 
-  data: { title: string; body: string; attachments?: any[]; is_pinned?: boolean }
+  data: { title: string; body: string; attachments?: Array<Record<string, unknown>>; is_pinned?: boolean }
 ) {
   // 1. Kiểm tra giáo viên có quản lý lớp này không
   const isAuthorized = await checkTeacherClassDB(teacherId, classId);

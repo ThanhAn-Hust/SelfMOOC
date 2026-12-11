@@ -12,9 +12,8 @@ export async function addClassScheduleService(classId: number, dayOfWeek: number
   try {
     await insertClassScheduleDB(classId, dayOfWeek, startTime, endTime, room);
     return true;
-  } catch (error: any) {
-    // Bắt lỗi UNIQUE CONSTRAINT từ database (trùng ngày, trùng giờ học)
-    if (error.code === '23505') {
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505') {
       throw new Error('⚠️ Lịch này bị trùng giờ và ngày rồi!');
     }
     throw new Error('Lỗi hệ thống khi thêm lịch học.');
@@ -25,7 +24,7 @@ export async function deleteClassScheduleService(scheduleId: number) {
   try {
     await deleteClassScheduleDB(scheduleId);
     return true;
-  } catch (error) {
+  } catch {
     throw new Error('Lỗi khi xóa lịch học.');
   }
 }
@@ -50,8 +49,10 @@ export async function updateClassScheduleService(scheduleId: number, dayOfWeek: 
   try {
     await updateClassScheduleDB(scheduleId, dayOfWeek, startTime, endTime, room);
     return true;
-  } catch (error: any) {
-    if (error.code === '23505') throw new Error('⚠️ Lịch này bị trùng giờ và ngày rồi!');
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505') {
+      throw new Error('⚠️ Lịch này bị trùng giờ và ngày rồi!');
+    }
     throw new Error('Lỗi hệ thống khi cập nhật lịch học.');
   }
 }

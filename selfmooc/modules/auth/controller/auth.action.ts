@@ -82,9 +82,9 @@ export async function registerAction(formData: unknown) {
       data: newUser 
     };
 
-  } catch (error: any) {
-    // Trả về lỗi nếu trùng email hoặc lỗi DB
-    return { success: false, message: error.message || 'Lỗi hệ thống' };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Lỗi hệ thống';
+    return { success: false, message };
   }
 }
 

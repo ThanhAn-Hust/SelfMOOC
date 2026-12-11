@@ -21,10 +21,12 @@ export async function getCourseQuestionsService(courseId: number) {
     _id: mq._id.toString(), // Convert ObjectId sang String
     created_at: mq.created_at?.toISOString(), // Convert Date sang String ISO
     updated_at: mq.updated_at?.toISOString(),
-    media: mq.media?.map((m: any) => ({
-      ...m,
-      file_id: m.file_id?.toString() // Convert ID của ảnh luôn
-    }))
+    media: Array.isArray(mq.media)
+      ? mq.media.map((m: { type?: string; url?: string; file_id?: { toString(): string } }) => ({
+          ...m,
+          file_id: m.file_id?.toString(),
+        }))
+      : undefined,
   }));
 
   return pgQuestions.map(pgQ => {
@@ -37,7 +39,19 @@ export async function getCourseQuestionsService(courseId: number) {
 }
 
 // 2. Tạo câu hỏi mới
-export async function createQuestionService(teacherId: number, data: any, imageFile: File | null) {
+export async function createQuestionService(
+  teacherId: number,
+  data: {
+    course_id: number;
+    question_type: string;
+    difficulty?: string;
+    text: string;
+    options?: Array<{ label: string; text: string; is_correct?: boolean }>;
+    correct_answer?: boolean;
+    sample_answer?: string;
+  },
+  imageFile: File | null
+) {
   const newMongoId = new ObjectId();
   let createdPgQuestionId: number | null = null;
   let uploadedGridFsId: string | null = null;
@@ -89,7 +103,7 @@ export async function createQuestionService(teacherId: number, data: any, imageF
     await db.collection('question_content').insertOne(contentToInsert);
 
     return JSON.parse(JSON.stringify(newPgQuestion));
-  } catch (error: any) {
+  } catch (error: unknown) {
     if (createdPgQuestionId !== null) {
       await deleteQuestionDB(createdPgQuestionId, teacherId).catch(() => {});
     }
@@ -103,7 +117,7 @@ export async function createQuestionService(teacherId: number, data: any, imageF
       }
     }
     console.error('Lỗi tạo câu hỏi:', error);
-    throw new Error(error.message);
+    throw new Error(error instanceof Error ? error.message : 'Lỗi tạo câu hỏi');
   }
 }
 
@@ -135,7 +149,7 @@ export async function deleteQuestionService(questionId: number, teacherId: numbe
               // Xóa từng file ảnh/video trong GridFS
               await bucket.delete(new ObjectId(item.file_id));
               console.log(`🗑️ Đã xóa file đính kèm: ${item.file_id}`);
-            } catch (err) {
+            } catch {
               console.log(`⚠️ Không thể xóa file đính kèm (có thể đã bị xóa trước đó)`);
             }
           }
@@ -148,10 +162,10 @@ export async function deleteQuestionService(questionId: number, teacherId: numbe
     }
     
     return true;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('🔥 Lỗi khi dọn rác MongoDB:', error);
     // Vẫn return true vì Postgres đã xóa thành công (tránh lỗi đứng giao diện)
-    return true; 
+    return true;
   }
 }
 

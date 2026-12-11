@@ -1,6 +1,4 @@
-import { pgPool } from '@/lib/db';
-import { getMongoDb } from '@/lib/db'; // Giả định bạn có file cấu hình MongoDB
-import { ObjectId } from 'mongodb';
+import { pgPool, getMongoDb } from '@/lib/db';
 
 // ==========================================
 // POSTGRESQL QUERIES
@@ -52,7 +50,7 @@ export async function getTeacherClassesDB(teacherId: number) {
 // ==========================================
 
 // 3. Lưu thông báo vào Mongo
-export async function createAnnouncementMongo(data: any) {
+export async function createAnnouncementMongo(data: Record<string, unknown>) {
   const db = await getMongoDb();
   const result = await db.collection('class_announcement').insertOne({
     ...data,
@@ -64,7 +62,7 @@ export async function createAnnouncementMongo(data: any) {
 }
 
 // 4. Tạo hàng loạt Notifications cho học sinh
-export async function createNotificationsMongo(notifications: any[]) {
+export async function createNotificationsMongo(notifications: Array<Record<string, unknown>>) {
   if (notifications.length === 0) return;
   const db = await getMongoDb();
   await db.collection('notification').insertMany(notifications);

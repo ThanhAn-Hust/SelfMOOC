@@ -4,7 +4,7 @@ import { getMongoDb } from '@/lib/db';
 export async function submitAssignmentDB(data: {
   assignment_id: number;
   student_id: number;
-  answers: any[]; 
+  answers: Array<Record<string, unknown> | object>;
   score: number;
   max_score: number;
   grade: number;

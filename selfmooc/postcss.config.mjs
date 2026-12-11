@@ -1,7 +1,8 @@
-// postcss.config.mjs
-export default {
+const postcssConfig = {
   plugins: {
-    '@tailwindcss/postcss': {}, // Thay đổi ở dòng này
-    'autoprefixer': {},
+    '@tailwindcss/postcss': {},
+    autoprefixer: {},
   },
 };
+
+export default postcssConfig;

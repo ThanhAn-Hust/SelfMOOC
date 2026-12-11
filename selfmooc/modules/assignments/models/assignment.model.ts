@@ -1,6 +1,18 @@
 import { pgPool } from '@/lib/db';
 
-export async function createAssignmentDB(data: any, questionIds: number[]) {
+export async function createAssignmentDB(
+  data: {
+    class_id: number;
+    teacher_id: number;
+    title: string;
+    description?: string;
+    assignment_type: FormDataEntryValue;
+    due_date: Date | null;
+    time_limit_min: number | null;
+    max_attempts?: number | null;
+  },
+  questionIds: number[]
+) {
   const client = await pgPool.connect();
   try {
     await client.query('BEGIN'); // Bắt đầu Transaction để đảm bảo an toàn dữ liệu

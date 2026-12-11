@@ -87,9 +87,13 @@ export async function registerUser({ name, email, password_raw, role }: Register
       role: role,
     } as AuthUser;
 
-  } catch (error: any) {
-    // Bắt lỗi trùng Email (Mã lỗi 23505 của PostgreSQL)
-    if (error.code === '23505') {
+  } catch (error: unknown) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: string }).code === '23505'
+    ) {
       throw new Error('Email này đã được đăng ký trong hệ thống!');
     }
     console.error('Lỗi khi đăng ký user:', error);

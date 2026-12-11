@@ -52,7 +52,20 @@ export async function uploadFileToMongoGridFS(fileBuffer: Buffer, fileName: stri
   });
 }
 
-export async function createCourseDocumentService(teacherId: number, data: any) {
+export async function createCourseDocumentService(
+  teacherId: number,
+  data: {
+    course_id: number;
+    title: string;
+    description?: string;
+    doc_type: string;
+    chapter?: string;
+    file_ext?: string;
+    file_size_kb?: number;
+    gridfs_file_id: string;
+    cdn_url?: string;
+  }
+) {
   const newMongoId = new ObjectId();
   let createdPgDocId: number | null = null;
 
@@ -128,7 +141,7 @@ export async function deleteDocumentService(documentId: number, teacherId: numbe
             // Xóa file vật lý (PDF, Video...) nằm trong thùng chứa GridFS
             await bucket.delete(new ObjectId(gridFsFileIdStr));
             console.log(`🗑️ Đã xóa sạch file cứng trong GridFS: ${gridFsFileIdStr}`);
-          } catch (err) {
+          } catch {
             console.log(`⚠️ File không tồn tại trong GridFS (có thể đã bị xóa thủ công trước đó)`);
           }
         }
@@ -140,7 +153,7 @@ export async function deleteDocumentService(documentId: number, teacherId: numbe
     }
     
     return true;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('🔥 Lỗi khi dọn rác tài liệu MongoDB:', error);
     return true; // Postgres đã xóa thành công thì cứ cho qua, tránh treo UI
   }

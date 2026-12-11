@@ -8,12 +8,21 @@ export async function getTeacherCoursesService(teacherId: number) {
   return await getCoursesByTeacherDB(teacherId);
 }
 
-export async function createCourseService(teacherId: number, data: any) {
+export async function createCourseService(
+  teacherId: number,
+  data: {
+    name: string;
+    code: string;
+    description?: string;
+    thumbnail_url?: string;
+    theme_color?: string;
+  }
+) {
   try {
     const newCourse = await createCourseDB({ ...data, created_by: teacherId });
     return newCourse;
-  } catch (error: any) {
-    if (error.code === '23505') {
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505') {
       throw new Error('❌ Mã khóa học này đã tồn tại! Vui lòng chọn mã khác.');
     }
     throw new Error('Lỗi hệ thống khi tạo khóa học');
@@ -32,13 +41,25 @@ export async function getParentChildrenCoursesService(parentId: number) {
   return await getParentChildrenCoursesDB(parentId);
 }
 
-export async function updateCourseService(courseId: number, teacherId: number, data: any) {
+export async function updateCourseService(
+  courseId: number,
+  teacherId: number,
+  data: {
+    name: string;
+    code: string;
+    description?: string;
+    thumbnail_url?: string;
+    theme_color?: string;
+  }
+) {
   try {
     const success = await updateCourseDB(courseId, teacherId, data);
     if (!success) throw new Error('Không tìm thấy môn học hoặc bạn không có quyền sửa!');
     return success;
-  } catch (error: any) {
-    if (error.code === '23505') throw new Error('❌ Mã môn học này đã bị trùng!');
+  } catch (error: unknown) {
+    if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505') {
+      throw new Error('❌ Mã môn học này đã bị trùng!');
+    }
     throw new Error('Lỗi hệ thống khi cập nhật');
   }
 }
