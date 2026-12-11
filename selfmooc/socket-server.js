@@ -1,35 +1,89 @@
 // socket-server.js
 const { Server } = require("socket.io");
+const { jwtVerify } = require("jose");
 
 const port = process.env.PORT || 3001;
-const corsOrigin = process.env.CORS_ORIGIN || "*";
+const corsOrigin = process.env.CORS_ORIGIN || "http://localhost:3000";
+
+function getSecretKey() {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 16) {
+    throw new Error("JWT_SECRET environment variable must be set (min 16 chars)");
+  }
+  return new TextEncoder().encode(secret);
+}
+
+function extractSessionCookie(cookieHeader) {
+  if (!cookieHeader || typeof cookieHeader !== "string") return null;
+  const parts = cookieHeader.split(";");
+  for (const part of parts) {
+    const [rawKey, ...rest] = part.trim().split("=");
+    if (rawKey === "session") {
+      return decodeURIComponent(rest.join("="));
+    }
+  }
+  return null;
+}
 
 const io = new Server(port, {
   cors: {
     origin: corsOrigin,
-    methods: ["GET", "POST"]
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+});
+
+io.use(async (socket, next) => {
+  try {
+    const authToken = socket.handshake.auth && socket.handshake.auth.token;
+    const cookieToken = extractSessionCookie(socket.handshake.headers.cookie);
+    const token = typeof authToken === "string" && authToken ? authToken : cookieToken;
+
+    if (!token) {
+      return next(new Error("Unauthorized: missing session token"));
+    }
+
+    const { payload } = await jwtVerify(token, getSecretKey(), {
+      algorithms: ["HS256"],
+    });
+
+    if (typeof payload.id !== "number" || typeof payload.role !== "string") {
+      return next(new Error("Unauthorized: invalid token payload"));
+    }
+
+    socket.data.user = {
+      id: payload.id,
+      role: payload.role,
+      name: payload.name,
+    };
+    return next();
+  } catch {
+    return next(new Error("Unauthorized: invalid or expired token"));
   }
 });
 
 io.on("connection", (socket) => {
-  console.log("⚡ Có người vừa kết nối:", socket.id);
-
-  // 1. Phân phòng chat để tin nhắn không bị "loạn" sang người khác
   socket.on("join_conversation", (convId) => {
-    socket.join(convId);
-    console.log(`👤 User ${socket.id} đã vào phòng: ${convId}`);
+    if (typeof convId === "string" && convId.trim().length > 0) {
+      socket.join(convId.trim());
+    }
   });
 
-  // 2. Nhận tin và phát đi cho người còn lại trong phòng
   socket.on("send_message", (data) => {
-    console.log("📩 Nhận tin mới:", data);
-    // Gửi cho tất cả mọi người TRONG PHÒNG đó (bao gồm cả người gửi)
-    io.to(data.conversationId).emit("receive_message", data);
-  });
-
-  socket.on("disconnect", () => {
-    console.log("🔥 Một người đã ngắt kết nối");
+    if (
+      !data ||
+      typeof data.conversationId !== "string" ||
+      data.conversationId.trim().length === 0
+    ) {
+      return;
+    }
+    const payload = {
+      ...data,
+      sender_id: socket.data.user.id,
+      sender_role: socket.data.user.role,
+    };
+    io.to(data.conversationId.trim()).emit("receive_message", payload);
   });
 });
 
-console.log("🚀 Socket Server đang chạy tại port 3001...");
+console.log(`Socket Server running on port ${port}...`);

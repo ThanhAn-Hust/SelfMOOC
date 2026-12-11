@@ -5,6 +5,7 @@ import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { sendOtpEmail } from '@/lib/mail';
 import { getSessionUser } from '@/lib/auth';
+import { generateOtpCode, signOtpToken, verifyOtpToken } from '@/modules/auth/services/otp.service';
 import { 
   getUserProfileFromDB, 
   updateUserProfileInDB, 
@@ -70,15 +71,17 @@ export async function requestOtpAction() {
   const user = await getSessionUser();
   if (!user || user.role === 'student') return { success: false, message: 'Không hợp lệ' };
 
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpCode = generateOtpCode();
 
   try {
     await sendOtpEmail(user.email, otpCode);
-    
-    cookieStore.set('reset_otp', otpCode, {
+    const signedOtpToken = await signOtpToken(user.id, user.role, otpCode);
+
+    cookieStore.set('reset_otp', signedOtpToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      maxAge: 5 * 60, 
+      sameSite: 'lax',
+      maxAge: 5 * 60,
       path: '/',
     });
 
@@ -107,9 +110,10 @@ export async function changePasswordAction(formData: FormData) {
   if (newPassword !== confirmPassword) return { success: false, message: 'Mật khẩu xác nhận không khớp nha!' };
 
   if (user.role === 'teacher' || user.role === 'parent') {
-    const savedOtp = cookieStore.get('reset_otp')?.value;
-    if (!savedOtp) return { success: false, message: 'Mã OTP đã hết hạn hoặc chưa được gửi' };
-    if (savedOtp !== otpCodeInput) return { success: false, message: '❌ Mã OTP không chính xác' };
+    const savedOtpToken = cookieStore.get('reset_otp')?.value;
+    if (!savedOtpToken) return { success: false, message: 'Mã OTP đã hết hạn hoặc chưa được gửi' };
+    const isValidOtp = await verifyOtpToken(savedOtpToken, user.id, user.role, otpCodeInput || '');
+    if (!isValidOtp) return { success: false, message: '❌ Mã OTP không chính xác' };
   }
 
   try {
