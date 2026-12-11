@@ -44,7 +44,8 @@ export async function createQuestionService(
   data: {
     course_id: number;
     question_type: string;
-    difficulty?: string;
+    chapter?: string;
+    difficulty?: number;
     text: string;
     options?: Array<{ label: string; text: string; is_correct?: boolean }>;
     correct_answer?: boolean;
@@ -59,6 +60,7 @@ export async function createQuestionService(
   try {
     const newPgQuestion = await createQuestionDB({
       ...data,
+      difficulty: Number(data.difficulty) || 1,
       created_by: teacherId,
       mongo_id: newMongoId.toString(),
     });

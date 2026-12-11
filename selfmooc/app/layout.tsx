@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-// 1. Import phông Nunito từ kho của Google
 import { Nunito } from "next/font/google";
+import "./globals.css";
+import { ToastProvider } from "./components/ui/ToastProvider";
 
-// Declare CSS module for TypeScript
-import "./globals.css"; // Đảm bảo bạn đã tạo file này với Tailwind directives
-
-// 2. Cấu hình phông chữ (Bắt buộc phải có "vietnamese" để không bị lỗi dấu)
 const nunito = Nunito({
   subsets: ["vietnamese", "latin"],
-  weight: ["400", "500", "600", "700", "800", "900"], // Lấy đủ các nét từ mỏng đến siêu đậm
-  display: "swap", // Giúp load phông mượt hơn, không bị giật màn hình
+  weight: ["400", "500", "600", "700", "800", "900"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -24,9 +21,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      {/* 3. Gắn phông chữ mới vào thẻ body */}
       <body className={`${nunito.className} antialiased bg-gray-50`}>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

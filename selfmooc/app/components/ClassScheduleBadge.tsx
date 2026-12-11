@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { getClassScheduleAction } from '@/modules/classes/controller/schedule.action';
+import type { ScheduleItemDTO } from '@/lib/types';
 
 export default function ClassScheduleBadge({ classId }: { classId: number }) {
-  const [schedules, setSchedules] = useState<any[]>([]);
+  const [schedules, setSchedules] = useState<ScheduleItemDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -30,7 +31,7 @@ export default function ClassScheduleBadge({ classId }: { classId: number }) {
   const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
   // 🎯 Hàm xử lý format thời gian an toàn
-  const formatTimeSafely = (timeStr: any) => {
+  const formatTimeSafely = (timeStr: string | null | undefined) => {
     if (!timeStr) return '--:--';
     if (typeof timeStr === 'string') return timeStr.substring(0, 5);
     return String(timeStr);

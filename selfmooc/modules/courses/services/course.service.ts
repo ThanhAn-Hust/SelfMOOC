@@ -19,7 +19,11 @@ export async function createCourseService(
   }
 ) {
   try {
-    const newCourse = await createCourseDB({ ...data, created_by: teacherId });
+    const newCourse = await createCourseDB({
+      ...data,
+      description: data.description ?? '',
+      created_by: teacherId,
+    });
     return newCourse;
   } catch (error: unknown) {
     if (typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505') {
