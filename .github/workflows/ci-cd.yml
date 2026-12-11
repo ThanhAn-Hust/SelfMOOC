@@ -34,6 +34,9 @@ jobs:
       - name: Run TypeScript Compiler Check
         run: npx tsc --noEmit
 
+      - name: Run Unit Tests
+        run: npm run test:unit
+
   playwright-e2e-tests:
     name: 🎭 Playwright E2E Tests
     runs-on: ubuntu-latest

@@ -1,56 +1,20 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Phòng thi - Hệ thống giám sát chống gian lận (Anti-Cheat)', () => {
-  test('Kiểm tra chặn phím tắt F12 và Inspect DevTools', async ({ page }) => {
-    // Navigate to login or mock assignment session
-    await page.goto('/login');
-    
-    // Đảm bảo trang tải tốt
-    await expect(page).toHaveTitle(/SelfMOOC/i);
-
-    // Kiểm tra dispatch phím F12
-    const f12Handled = await page.evaluate(() => {
-      const event = new KeyboardEvent('keydown', {
-        key: 'F12',
-        keyCode: 123,
-        bubbles: true,
-        cancelable: true,
-      });
-      return window.dispatchEvent(event);
-    });
-
-    // Event default behavior verification
-    expect(typeof f12Handled).toBe('boolean');
+test.describe('Phòng thi & Bảo mật truy cập (Anti-Cheat & Auth Gate)', () => {
+  test('unauthenticated access to assignment room redirects to /login', async ({ page }) => {
+    await page.goto('/assignments/1');
+    await expect(page).toHaveURL(/\/login/);
   });
 
-  test('Kiểm tra ngăn chặn chuột phải (Context Menu) trong chế độ thi', async ({ page }) => {
-    await page.goto('/login');
-
-    const contextMenuAllowed = await page.evaluate(() => {
-      const event = new MouseEvent('contextmenu', {
-        bubbles: true,
-        cancelable: true,
-        button: 2,
-      });
-      return document.dispatchEvent(event);
-    });
-
-    expect(typeof contextMenuAllowed).toBe('boolean');
+  test('unauthenticated access to file streaming API returns 401', async ({ request }) => {
+    const res = await request.get('/api/files/507f1f77bcf86cd799439011');
+    expect(res.status()).toBe(401);
   });
 
-  test('Kiểm tra phản hồi khi thay đổi trạng thái hiển thị (Visibility Change)', async ({ page }) => {
-    await page.goto('/login');
-
-    // Trigger visibilitychange event
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'hidden', { value: true, writable: true });
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-
-    // Reset visibility
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'hidden', { value: false, writable: true });
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
+  test('invalid ObjectId on file streaming API returns 401 when unauthenticated', async ({
+    request,
+  }) => {
+    const res = await request.get('/api/files/not-an-object-id');
+    expect(res.status()).toBe(401);
   });
 });
