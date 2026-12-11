@@ -5,7 +5,14 @@ import { requireAuth, AuthError } from '@/lib/auth';
 import { canAccessClass, isStudentEnrolledInClass, isTeacherOfClass } from '@/lib/access';
 import { getErrorMessage } from '@/lib/action-result';
 import { getMongoDb, pgPool } from '@/lib/db';
+import { recordAuditEvent } from '@/lib/audit';
 import { createAssignmentDB, getClassCourseIdDB } from '../models/assignment.model';
+import {
+  buildStudentExamSeed,
+  recordExamViolation,
+  seededShuffle,
+  startOrResumeExamSession,
+} from '../services/exam-session.service';
 
 export async function getClassAssignmentsAction(classId: number) {
   try {
@@ -124,7 +131,14 @@ export async function getAssignmentForStudentAction(assignmentId: number) {
     );
 
     const pgQuestions = qRes.rows;
-    if (pgQuestions.length === 0) return { success: true, data: { assignment, questions: [] } };
+    if (pgQuestions.length === 0) {
+      const examSession = await startOrResumeExamSession(
+        assignmentId,
+        user.id,
+        assignment.time_limit_min ?? null
+      );
+      return { success: true, data: { assignment, questions: [], examSession } };
+    }
 
     const mongoIds = pgQuestions.map((q) => new ObjectId(q.mongo_id));
     const db = await getMongoDb();
@@ -132,6 +146,13 @@ export async function getAssignmentForStudentAction(assignmentId: number) {
       .collection('question_content')
       .find({ _id: { $in: mongoIds } })
       .toArray();
+
+    const seed = buildStudentExamSeed(assignmentId, user.id);
+    const examSession = await startOrResumeExamSession(
+      assignmentId,
+      user.id,
+      assignment.time_limit_min ?? null
+    );
 
     const safeQuestions = pgQuestions
       .map((pgQ) => {
@@ -148,12 +169,13 @@ export async function getAssignmentForStudentAction(assignmentId: number) {
         delete safeContent.rubric;
 
         if (Array.isArray(safeContent.options)) {
-          safeContent.options = safeContent.options.map(
+          const mappedOptions = safeContent.options.map(
             (opt: { label?: string; text?: string }) => ({
               label: opt.label,
               text: opt.text,
             })
           );
+          safeContent.options = seededShuffle(mappedOptions, `${seed}:q:${pgQ.question_id}`);
         }
 
         return {
@@ -165,13 +187,40 @@ export async function getAssignmentForStudentAction(assignmentId: number) {
       })
       .filter((q) => q !== null);
 
-    return { success: true, data: { assignment, questions: safeQuestions } };
+    const shuffledQuestions = seededShuffle(safeQuestions, `${seed}:questions`);
+
+    return {
+      success: true,
+      data: { assignment, questions: shuffledQuestions, examSession },
+    };
   } catch (error) {
     if (error instanceof AuthError) {
       return { success: false, message: error.message };
     }
     console.error(error);
     return { success: false, message: 'Lỗi hệ thống khi tải đề thi' };
+  }
+}
+
+export async function reportExamViolationAction(sessionId: number, reason: string) {
+  try {
+    const user = await requireAuth(['student']);
+    const result = await recordExamViolation(sessionId, user.id, reason, 3);
+    if (result?.disqualified) {
+      await recordAuditEvent({
+        action: 'submission_disqualified',
+        actorId: user.id,
+        actorRole: user.role,
+        targetId: sessionId,
+        metadata: { reason, violationCount: result.violationCount },
+      });
+    }
+    return { success: true, data: result };
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { success: false, message: error.message };
+    }
+    return { success: false, message: 'Không thể ghi nhận vi phạm' };
   }
 }
 

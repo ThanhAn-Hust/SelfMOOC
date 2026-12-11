@@ -7,11 +7,17 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { getMongoDb, pgPool } from '@/lib/db';
 import { submitAssignmentDB } from '../models/submission.model';
 import { autoGradeSubmission, type GradingQuestionInput } from '../services/grading.service';
+import {
+  buildStudentExamSeed,
+  claimExamSessionForSubmit,
+  seededShuffle,
+} from '../services/exam-session.service';
 
 export async function submitAssignmentAction(
   assignmentId: number,
   studentAnswers: Record<number, unknown>,
-  timeSpentSec: number
+  timeSpentSec: number,
+  sessionId?: number
 ) {
   try {
     const user = await requireAuth(['student']);
@@ -68,15 +74,30 @@ export async function submitAssignmentAction(
       .find({ _id: { $in: mongoIds } })
       .toArray();
 
+    let effectiveTimeSpentSec = timeSpentSec;
+    if (typeof sessionId === 'number' && Number.isInteger(sessionId) && sessionId > 0) {
+      const claim = await claimExamSessionForSubmit(sessionId, user.id, 30);
+      if (!claim.ok) {
+        return { success: false, message: claim.reason || 'Phiên làm bài không hợp lệ' };
+      }
+      if (claim.timeSpentSec > 0) {
+        effectiveTimeSpentSec = claim.timeSpentSec;
+      }
+    }
+
+    const seed = buildStudentExamSeed(assignmentId, user.id);
     const gradingInputs: GradingQuestionInput[] = [];
     for (const pgQ of pgQuestions) {
       const qContent = mongoQuestions.find((m) => m._id.toString() === pgQ.mongo_id);
       if (!qContent) continue;
+      const shuffledOptions = Array.isArray(qContent.options)
+        ? seededShuffle(qContent.options, `${seed}:q:${pgQ.question_id}`)
+        : qContent.options;
       gradingInputs.push({
         question_id: pgQ.question_id,
         question_type: pgQ.question_type,
         points: parseFloat(pgQ.points),
-        options: qContent.options,
+        options: shuffledOptions,
         correct_answer: qContent.correct_answer,
       });
     }
@@ -91,7 +112,7 @@ export async function submitAssignmentAction(
       max_score: graded.maxScore,
       grade: graded.grade,
       status: graded.status,
-      total_time_sec: timeSpentSec,
+      total_time_sec: effectiveTimeSpentSec,
     });
 
     return {

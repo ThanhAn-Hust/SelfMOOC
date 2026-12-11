@@ -2,7 +2,10 @@
 
 import { use, useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { getAssignmentForStudentAction } from '@/modules/assignments/controller/assignment.action';
+import {
+  getAssignmentForStudentAction,
+  reportExamViolationAction,
+} from '@/modules/assignments/controller/assignment.action';
 import { submitAssignmentAction } from '@/modules/assignments/controller/submission.action';
 import { useAntiCheat } from '@/modules/assignments/hooks/useAntiCheat';
 import { ConfirmDialog } from '@/app/components/ui/ConfirmDialog';
@@ -37,6 +40,8 @@ export default function TakeAssignmentPage({
   const [resultData, setResultData] = useState<ExamResultData | null>(null);
   const [showCheatWarning, setShowCheatWarning] = useState(false);
   const [currentCheatReason, setCurrentCheatReason] = useState('');
+  const [examSessionId, setExamSessionId] = useState<number | undefined>(undefined);
+  const [examStarted, setExamStarted] = useState(false);
 
   const answersRef = useRef(answers);
   const timeLeftRef = useRef(timeLeft);
@@ -74,7 +79,7 @@ export default function TakeAssignmentPage({
       const timeSpentSec = assignment?.time_limit_min
         ? assignment.time_limit_min * 60 - (timeLeftRef.current || 0)
         : 0;
-      const res = await submitAssignmentAction(assignmentId, {}, timeSpentSec);
+      const res = await submitAssignmentAction(assignmentId, {}, timeSpentSec, examSessionId);
 
       if (res.success) {
         clearDraft();
@@ -89,12 +94,13 @@ export default function TakeAssignmentPage({
       }
       setIsSubmitting(false);
     },
-    [assignment, assignmentId, questions.length, clearDraft, toast]
+    [assignment, assignmentId, examSessionId, questions.length, clearDraft, toast]
   );
 
   const isExamMode =
     Boolean(assignment) &&
     assignment?.assignment_type !== 'homework' &&
+    examStarted &&
     !resultData &&
     !isSubmitting &&
     !isLoading;
@@ -105,8 +111,14 @@ export default function TakeAssignmentPage({
     onViolation: (_count, reason) => {
       setCurrentCheatReason(reason);
       setShowCheatWarning(true);
+      if (examSessionId) {
+        void reportExamViolationAction(examSessionId, reason);
+      }
     },
     onDisqualify: (reason) => {
+      if (examSessionId) {
+        void reportExamViolationAction(examSessionId, reason);
+      }
       handleCheatSubmit(reason);
     },
   });
@@ -117,10 +129,20 @@ export default function TakeAssignmentPage({
       const res = await getAssignmentForStudentAction(assignmentId);
       if (cancelled) return;
       if (res.success && res.data) {
-        setAssignment(res.data.assignment as AssignmentDTO);
+        const loadedAss = res.data.assignment as AssignmentDTO;
+        setAssignment(loadedAss);
         setQuestions(res.data.questions as unknown as QuestionDTO[]);
-        if (res.data.assignment?.time_limit_min) {
-          setTimeLeft(res.data.assignment.time_limit_min * 60);
+        if (loadedAss.assignment_type === 'homework') {
+          setExamStarted(true);
+        }
+        const sessionInfo = (res.data as { examSession?: { session_id: number; remaining_sec: number | null } | null }).examSession;
+        if (sessionInfo?.session_id) {
+          setExamSessionId(sessionInfo.session_id);
+        }
+        if (sessionInfo?.remaining_sec !== null && sessionInfo?.remaining_sec !== undefined) {
+          setTimeLeft(sessionInfo.remaining_sec);
+        } else if (loadedAss?.time_limit_min) {
+          setTimeLeft(loadedAss.time_limit_min * 60);
         }
         try {
           const savedDraft = localStorage.getItem(draftKey);
@@ -149,7 +171,12 @@ export default function TakeAssignmentPage({
     const timeSpentSec = assignment?.time_limit_min
       ? assignment.time_limit_min * 60 - (timeLeftRef.current || 0)
       : 0;
-    const res = await submitAssignmentAction(assignmentId, answersRef.current, timeSpentSec);
+    const res = await submitAssignmentAction(
+      assignmentId,
+      answersRef.current,
+      timeSpentSec,
+      examSessionId
+    );
 
     if (res.success && res.data) {
       clearDraft();
@@ -162,7 +189,7 @@ export default function TakeAssignmentPage({
       toast(res.message || 'Lỗi khi nộp bài', 'error');
     }
     setIsSubmitting(false);
-  }, [assignment, assignmentId, clearDraft, toast]);
+  }, [assignment, assignmentId, examSessionId, clearDraft, toast]);
 
   const hasTimeLimit = Boolean(assignment?.time_limit_min);
   useEffect(() => {
@@ -206,6 +233,31 @@ export default function TakeAssignmentPage({
         resultData={resultData}
         onBackToClass={() => router.push(`/classes/${assignment?.class_id}`)}
       />
+    );
+  }
+
+  if (assignment && assignment.assignment_type !== 'homework' && !examStarted) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 border-2 border-sky-100 shadow-lg text-center space-y-5">
+          <div className="text-5xl">🛡️</div>
+          <h1 className="text-2xl font-black text-gray-800">{assignment.title}</h1>
+          <p className="text-sm text-gray-600 leading-relaxed">
+            Bài thi áp dụng chế độ giám sát nghiêm ngặt: không chuyển tab, không mở DevTools, không
+            sao chép đề bài. Vi phạm 3 lần sẽ tự động hủy bài thi 0 điểm.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setExamStarted(true);
+              void requestFullscreen();
+            }}
+            className="w-full min-h-[48px] py-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-2xl transition-colors"
+          >
+            Bắt đầu làm bài (Toàn màn hình)
+          </button>
+        </div>
+      </div>
     );
   }
 
