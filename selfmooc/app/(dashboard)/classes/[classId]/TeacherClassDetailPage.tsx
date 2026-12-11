@@ -19,20 +19,26 @@ export default function TeacherClassDetailPage ({ params }: { params: Promise<{ 
   const [activeTab, setActiveTab] = useState<'announcements' | 'students' | 'quizzes' | 'materials' | 'attendance' | 'schedule'>('students');
 
   return (
-    <div className="max-w-7xl mx-auto pb-10 px-4 lg:px-8">
-      {/* NÚT QUAY LẠI */}
-      <button onClick={() => router.push('/classes')} className="mb-6 font-bold text-gray-500 hover:text-sky-500 flex items-center gap-2 transition-colors">
+    <div className="max-w-7xl mx-auto pb-10">
+      <button
+        type="button"
+        onClick={() => router.push('/classes')}
+        className="mb-4 sm:mb-6 min-h-[40px] font-bold text-gray-500 hover:text-sky-500 flex items-center gap-2 transition-colors"
+      >
         <span>⬅</span> Quay lại danh sách lớp
       </button>
 
-      {/* HEADER LỚP HỌC - LIGHT MODE */}
-      <div className="bg-white rounded-[2rem] shadow-sm p-8 mb-8 border-2 border-sky-100 flex flex-col md:flex-row justify-between items-center gap-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-sky-50 rounded-full blur-3xl -z-10 -translate-y-1/2 translate-x-1/2"></div>
-        <div className="flex items-center gap-6 z-10">
-          <div className="w-20 h-20 bg-blue-50 rounded-2xl flex items-center justify-center text-4xl border-2 border-blue-100 shadow-inner">🏫</div>
+      <div className="bg-white rounded-3xl shadow-sm p-5 sm:p-8 mb-6 sm:mb-8 border-2 border-sky-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-sky-50 rounded-full blur-3xl -z-10 -translate-y-1/2 translate-x-1/2" />
+        <div className="flex items-center gap-4 sm:gap-6 z-10">
+          <div className="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl border-2 border-blue-100 shadow-inner shrink-0">
+            🏫
+          </div>
           <div>
-            <p className="text-blue-500 font-black text-sm uppercase tracking-widest mb-1">ID Lớp: #{classId}</p>
-            <h1 className="text-3xl font-extrabold text-gray-800">Quản Lý Lớp Học</h1>
+            <p className="text-blue-500 font-black text-xs sm:text-sm uppercase tracking-widest mb-1">
+              ID Lớp: #{classId}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-800">Quản Lý Lớp Học</h1>
           </div>
         </div>
       </div>
