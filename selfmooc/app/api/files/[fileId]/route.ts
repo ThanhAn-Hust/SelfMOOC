@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ObjectId, GridFSBucket } from 'mongodb';
-import { getMongoDb } from '@/lib/db';
+import { getMongoDb, pgPool } from '@/lib/db';
 import { getSessionUser } from '@/lib/auth';
+import { canAccessCourse } from '@/lib/access';
+import { verifyFileAccessSignature } from '@/lib/storage';
 
 const SAFE_INLINE_TYPES = new Set([
   'application/pdf',
@@ -17,17 +19,38 @@ export async function GET(
   context: { params: Promise<{ fileId: string }> }
 ) {
   try {
-    const user = await getSessionUser();
-    if (!user) {
-      return new NextResponse('Unauthorized', { status: 401 });
-    }
-
     const { fileId: fileIdString } = await context.params;
     if (!fileIdString || !ObjectId.isValid(fileIdString)) {
       return new NextResponse('ID File không hợp lệ', { status: 400 });
     }
 
+    const expParam = request.nextUrl.searchParams.get('exp');
+    const sigParam = request.nextUrl.searchParams.get('sig');
+    const hasValidSignature = verifyFileAccessSignature(fileIdString, expParam, sigParam);
+
+    const user = await getSessionUser();
+    if (!user && !hasValidSignature) {
+      return new NextResponse('Unauthorized', { status: 401 });
+    }
+
     const db = await getMongoDb();
+
+    if (user && !hasValidSignature) {
+      const docMeta = await db.collection('document_content').findOne({
+        storage_url: `/api/files/${fileIdString}`,
+      });
+      if (docMeta?.pg_document_id) {
+        const pgDoc = await pgPool.query<{ course_id: number | null }>(
+          'SELECT course_id FROM document WHERE document_id = $1 LIMIT 1',
+          [docMeta.pg_document_id]
+        );
+        const courseId = pgDoc.rows[0]?.course_id;
+        if (courseId && !(await canAccessCourse(user, courseId))) {
+          return new NextResponse('Forbidden', { status: 403 });
+        }
+      }
+    }
+
     const bucket = new GridFSBucket(db, { bucketName: 'course_files' });
     const fileId = new ObjectId(fileIdString);
 

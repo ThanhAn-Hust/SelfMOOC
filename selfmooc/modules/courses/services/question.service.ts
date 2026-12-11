@@ -1,6 +1,7 @@
 import { getCourseQuestionsDB, createQuestionDB, deleteQuestionDB } from '../models/question.model';
 import { ObjectId, GridFSBucket, Int32 } from 'mongodb';
 import { getMongoDb } from '@/lib/db';
+import { validateFileMagicBytes } from '@/lib/file-validation';
 import { Readable } from 'stream';
 
 // 1. Lấy câu hỏi (Kết hợp Postgres + Mongo)
@@ -69,10 +70,19 @@ export async function createQuestionService(
     const mediaArray = [];
     if (imageFile && imageFile.size > 0) {
       const buffer = Buffer.from(await imageFile.arrayBuffer());
+      const validation = validateFileMagicBytes(buffer, [
+        'image/png',
+        'image/jpeg',
+        'image/gif',
+        'image/webp',
+      ]);
+      if (!validation.valid) {
+        throw new Error(validation.message || 'Ảnh minh họa không hợp lệ');
+      }
       uploadedGridFsId = await uploadFileToMongoGridFS(
         buffer,
         `q-${Date.now()}`,
-        imageFile.type
+        validation.detectedType || imageFile.type
       );
       mediaArray.push({
         type: 'image',

@@ -4,16 +4,20 @@ import { ObjectId } from 'mongodb';
 import { getMongoDb } from '@/lib/db';
 import { getSessionUser, requireAuth } from '@/lib/auth';
 
-export async function getMyNotificationsAction() {
+export async function getMyNotificationsAction(options?: { limit?: number; offset?: number }) {
   const user = await getSessionUser();
   if (!user) return { success: false, data: [] };
+
+  const limit = Math.min(Math.max(1, options?.limit ?? 20), 100);
+  const offset = Math.max(0, options?.offset ?? 0);
 
   const db = await getMongoDb();
   const notifs = await db
     .collection('notification')
     .find({ recipient_id: user.id, recipient_type: user.role })
     .sort({ created_at: -1 })
-    .limit(10)
+    .skip(offset)
+    .limit(limit)
     .toArray();
 
   return {

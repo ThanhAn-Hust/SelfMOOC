@@ -1,4 +1,10 @@
-// socket-server.js
+/**
+ * Standalone Socket.IO server for real-time parent-teacher messaging.
+ * Deployment boundary: Deploy on a dedicated persistent Node.js host
+ * (e.g., Railway, Fly.io, or Render) over TLS (wss://) and configure
+ * NEXT_PUBLIC_SOCKET_URL + CORS_ORIGIN accordingly, because Vercel Serverless
+ * functions do not support persistent WebSocket connections.
+ */
 const { Server } = require("socket.io");
 const { jwtVerify } = require("jose");
 

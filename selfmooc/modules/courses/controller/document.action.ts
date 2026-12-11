@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { canAccessCourse, isTeacherOfCourse } from '@/lib/access';
 import { getErrorMessage } from '@/lib/action-result';
+import { validateFileMagicBytes } from '@/lib/file-validation';
 import {
   getCourseDocumentsService,
   createCourseDocumentService,
@@ -54,7 +55,16 @@ export async function createCourseDocAction(formData: FormData) {
     if (!parsed.success) return { success: false, message: parsed.error.issues[0].message };
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const gridFsFileId = await uploadFileToMongoGridFS(buffer, file.name, file.type);
+    const validation = validateFileMagicBytes(buffer);
+    if (!validation.valid) {
+      return { success: false, message: validation.message || 'File không hợp lệ' };
+    }
+
+    const gridFsFileId = await uploadFileToMongoGridFS(
+      buffer,
+      file.name,
+      validation.detectedType || file.type
+    );
 
     await createCourseDocumentService(user.id, {
       ...parsed.data,

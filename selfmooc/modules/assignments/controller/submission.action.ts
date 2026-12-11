@@ -153,9 +153,11 @@ export async function getMySubmissionsAction() {
   }
 }
 
-export async function getPendingSubmissionsAction() {
+export async function getPendingSubmissionsAction(options?: { limit?: number; offset?: number }) {
   try {
     const user = await requireAuth(['teacher']);
+    const limit = Math.min(Math.max(1, options?.limit ?? 50), 100);
+    const offset = Math.max(0, options?.offset ?? 0);
     const res = await pgPool.query(
       `
       SELECT s.submission_id, s.submitted_at, a.title AS assignment_title, 
@@ -165,8 +167,9 @@ export async function getPendingSubmissionsAction() {
       JOIN student st ON s.student_id = st.student_id
       WHERE a.created_by = $1 AND s.status = 'submitted'
       ORDER BY s.submitted_at ASC
+      LIMIT $2 OFFSET $3
     `,
-      [user.id]
+      [user.id, limit, offset]
     );
     return { success: true, data: res.rows };
   } catch (error) {
