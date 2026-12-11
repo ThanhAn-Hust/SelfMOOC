@@ -1,63 +1,67 @@
 'use server';
 
-import { cookies } from 'next/headers';
-import { createAssignmentDB, getClassCourseIdDB } from '../models/assignment.model';
 import { ObjectId } from 'mongodb';
-import { getMongoDb, pgPool } from '@/lib/db'; 
+import { requireAuth, AuthError } from '@/lib/auth';
+import { canAccessClass, isStudentEnrolledInClass, isTeacherOfClass } from '@/lib/access';
+import { getErrorMessage } from '@/lib/action-result';
+import { getMongoDb, pgPool } from '@/lib/db';
+import { createAssignmentDB, getClassCourseIdDB } from '../models/assignment.model';
 
-function getUserFromToken(token: string) {
-  try {
-    return JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString('utf-8'));
-  } catch (error) { return null; }
-}
-
-// 🎯 Đã viết lại hàm này để Join đếm số lượt học sinh đã làm
 export async function getClassAssignmentsAction(classId: number) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  const user = token ? getUserFromToken(token) : null;
-  if (!user) return { success: false, data: [] };
-
-  const client = await pgPool.connect();
   try {
-    const res = await client.query(`
+    const user = await requireAuth();
+    if (!(await canAccessClass(user, classId))) {
+      return { success: false, data: [] };
+    }
+
+    const res = await pgPool.query(
+      `
       SELECT a.*,
-        (SELECT COUNT(*) FROM submission s WHERE s.assignment_id = a.assignment_id AND s.student_id = $1) as student_attempts
+        CASE WHEN $3 = 'student'
+          THEN (SELECT COUNT(*) FROM submission s WHERE s.assignment_id = a.assignment_id AND s.student_id = $1)
+          ELSE 0
+        END as student_attempts
       FROM assignment a
       WHERE a.class_id = $2
       ORDER BY a.created_at DESC
-    `, [user.id, classId]);
+    `,
+      [user.id, classId, user.role]
+    );
     return { success: true, data: res.rows };
-  } catch(e) { 
-    return { success: false, data: [] }; 
-  } finally {
-    client.release();
+  } catch {
+    return { success: false, data: [] };
   }
 }
 
 export async function getCourseIdOfClassAction(classId: number) {
   try {
+    const user = await requireAuth(['teacher']);
+    if (!(await isTeacherOfClass(user.id, classId))) {
+      return { success: false, courseId: null };
+    }
     const courseId = await getClassCourseIdDB(classId);
     return { success: true, courseId };
-  } catch(e) { 
-    return { success: false, courseId: null }; 
+  } catch {
+    return { success: false, courseId: null };
   }
 }
 
 export async function createAssignmentAction(formData: FormData, selectedQuestionIds: number[]) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  const user = token ? getUserFromToken(token) : null;
-  if (!user || user.role !== 'teacher') return { success: false, message: 'Không có quyền' };
-
-  if (selectedQuestionIds.length === 0) {
-    return { success: false, message: '⚠️ Vui lòng tick chọn ít nhất 1 câu hỏi từ Ngân hàng đề!' };
-  }
-
   try {
+    const user = await requireAuth(['teacher']);
+
+    if (selectedQuestionIds.length === 0) {
+      return { success: false, message: '⚠️ Vui lòng tick chọn ít nhất 1 câu hỏi từ Ngân hàng đề!' };
+    }
+
+    const classId = Number(formData.get('class_id'));
+    if (!(await isTeacherOfClass(user.id, classId))) {
+      return { success: false, message: 'Bạn không có quyền giao bài cho lớp này' };
+    }
+
     const dueDateStr = formData.get('due_date') as string;
     const payload = {
-      class_id: Number(formData.get('class_id')),
+      class_id: classId,
       teacher_id: user.id,
       title: formData.get('title') as string,
       description: formData.get('description') as string,
@@ -71,133 +75,194 @@ export async function createAssignmentAction(formData: FormData, selectedQuestio
 
     await createAssignmentDB(payload, selectedQuestionIds);
     return { success: true, message: '✅ Đã giao bài tập thành công cho toàn bộ lớp!' };
-  } catch (error: any) {
-    return { success: false, message: 'Lỗi khi giao bài: ' + error.message };
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { success: false, message: error.message };
+    }
+    return { success: false, message: 'Lỗi khi giao bài: ' + getErrorMessage(error) };
   }
 }
 
 export async function getAssignmentForStudentAction(assignmentId: number) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  if (!token) return { success: false, message: 'Chưa đăng nhập' };
-  const user = getUserFromToken(token); // 🎯 Lấy user
-
-  const client = await pgPool.connect();
   try {
-    const assRes = await client.query('SELECT * FROM assignment WHERE assignment_id = $1', [assignmentId]);
+    const user = await requireAuth(['student']);
+
+    const assRes = await pgPool.query('SELECT * FROM assignment WHERE assignment_id = $1', [
+      assignmentId,
+    ]);
     if (assRes.rows.length === 0) return { success: false, message: 'Không tìm thấy bài tập' };
     const assignment = assRes.rows[0];
 
-    // 🎯 CHẶN HỌC SINH NẾU ĐÃ HẾT LƯỢT LÀM BÀI
+    if (!(await isStudentEnrolledInClass(user.id, assignment.class_id))) {
+      return { success: false, message: 'Bạn không thuộc lớp học của bài tập này' };
+    }
+
+    if (assignment.due_date && new Date(assignment.due_date).getTime() < Date.now()) {
+      return { success: false, message: '⏰ Bài tập này đã hết hạn nộp!' };
+    }
+
     if (assignment.max_attempts) {
-      const subRes = await client.query('SELECT COUNT(*) FROM submission WHERE assignment_id = $1 AND student_id = $2', [assignmentId, user.id]);
-      const attempts = parseInt(subRes.rows[0].count);
+      const subRes = await pgPool.query(
+        'SELECT COUNT(*) FROM submission WHERE assignment_id = $1 AND student_id = $2',
+        [assignmentId, user.id]
+      );
+      const attempts = parseInt(subRes.rows[0].count, 10);
       if (attempts >= assignment.max_attempts) {
         return { success: false, message: '⚠️ Bạn đã hết số lần làm bài cho phép!' };
       }
     }
 
-    const qRes = await client.query(`
+    const qRes = await pgPool.query(
+      `
       SELECT q.question_id, q.question_type, q.mongo_id, aq.points, aq.display_order
       FROM assignment_question aq
       JOIN question q ON aq.question_id = q.question_id
       WHERE aq.assignment_id = $1
       ORDER BY aq.display_order ASC
-    `, [assignmentId]);
-    
+    `,
+      [assignmentId]
+    );
+
     const pgQuestions = qRes.rows;
     if (pgQuestions.length === 0) return { success: true, data: { assignment, questions: [] } };
 
-    const mongoIds = pgQuestions.map(q => new ObjectId(q.mongo_id));
+    const mongoIds = pgQuestions.map((q) => new ObjectId(q.mongo_id));
     const db = await getMongoDb();
-    const mongoQuestions = await db.collection('question_content').find({ _id: { $in: mongoIds } }).toArray();
+    const mongoQuestions = await db
+      .collection('question_content')
+      .find({ _id: { $in: mongoIds } })
+      .toArray();
 
-    const safeQuestions = pgQuestions.map(pgQ => {
-      const content = mongoQuestions.find(m => m._id.toString() === pgQ.mongo_id);
-      if (!content) return null; 
-      
-      let safeContent: any = { ...content, _id: content._id.toString() };
-      delete safeContent.correct_answer;
-      delete safeContent.sample_answer;
-      delete safeContent.explanation;
-      delete safeContent.rubric;      
-      
-      if (safeContent.options && Array.isArray(safeContent.options)) {
-        safeContent.options = safeContent.options.map((opt: any) => ({
-          label: opt.label,
-          text: opt.text
-        }));
-      }
+    const safeQuestions = pgQuestions
+      .map((pgQ) => {
+        const content = mongoQuestions.find((m) => m._id.toString() === pgQ.mongo_id);
+        if (!content) return null;
 
-      return {
-        question_id: pgQ.question_id,
-        question_type: pgQ.question_type,
-        points: pgQ.points,
-        content: safeContent
-      };
-    }).filter(q => q !== null);
+        const safeContent: Record<string, unknown> = {
+          ...content,
+          _id: content._id.toString(),
+        };
+        delete safeContent.correct_answer;
+        delete safeContent.sample_answer;
+        delete safeContent.explanation;
+        delete safeContent.rubric;
+
+        if (Array.isArray(safeContent.options)) {
+          safeContent.options = safeContent.options.map(
+            (opt: { label?: string; text?: string }) => ({
+              label: opt.label,
+              text: opt.text,
+            })
+          );
+        }
+
+        return {
+          question_id: pgQ.question_id,
+          question_type: pgQ.question_type,
+          points: pgQ.points,
+          content: safeContent,
+        };
+      })
+      .filter((q) => q !== null);
 
     return { success: true, data: { assignment, questions: safeQuestions } };
   } catch (error) {
+    if (error instanceof AuthError) {
+      return { success: false, message: error.message };
+    }
     console.error(error);
     return { success: false, message: 'Lỗi hệ thống khi tải đề thi' };
-  } finally {
-    client.release();
   }
 }
 
 export async function getAssignmentSelectedQuestionsAction(assignmentId: number) {
-  const client = await pgPool.connect();
   try {
-    const res = await client.query('SELECT question_id FROM assignment_question WHERE assignment_id = $1', [assignmentId]);
-    return { success: true, data: res.rows.map(r => r.question_id) };
-  } catch (error) {
+    const user = await requireAuth(['teacher']);
+    const ownerRes = await pgPool.query(
+      'SELECT 1 FROM assignment WHERE assignment_id = $1 AND created_by = $2',
+      [assignmentId, user.id]
+    );
+    if ((ownerRes.rowCount ?? 0) === 0) {
+      return { success: false, data: [] };
+    }
+
+    const res = await pgPool.query(
+      'SELECT question_id FROM assignment_question WHERE assignment_id = $1',
+      [assignmentId]
+    );
+    return { success: true, data: res.rows.map((r) => r.question_id) };
+  } catch {
     return { success: false, data: [] };
-  } finally {
-    client.release();
   }
 }
 
-export async function updateAssignmentAction(assignmentId: number, formData: FormData, selectedQuestionIds: number[]) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  const user = token ? getUserFromToken(token) : null;
-  if (!user || user.role !== 'teacher') return { success: false, message: 'Không có quyền' };
-
-  if (selectedQuestionIds.length === 0) return { success: false, message: '⚠️ Vui lòng tick chọn ít nhất 1 câu hỏi!' };
-
-  const client = await pgPool.connect();
+export async function updateAssignmentAction(
+  assignmentId: number,
+  formData: FormData,
+  selectedQuestionIds: number[]
+) {
   try {
-    await client.query('BEGIN');
-    
-    const dueDateStr = formData.get('due_date') as string;
-    const maxAttempts = formData.get('max_attempts') ? Number(formData.get('max_attempts')) : null;
+    const user = await requireAuth(['teacher']);
 
-    await client.query(`
-      UPDATE assignment 
-      SET title = $1, description = $2, assignment_type = $3, time_limit_min = $4, due_date = $5, max_attempts = $6
-      WHERE assignment_id = $7 AND created_by = $8
-    `, [
-      formData.get('title'), formData.get('description'), formData.get('assignment_type'),
-      Number(formData.get('time_limit_min')) || null, dueDateStr ? new Date(dueDateStr) : null,
-      maxAttempts, assignmentId, user.id
-    ]);
-
-    await client.query('DELETE FROM assignment_question WHERE assignment_id = $1', [assignmentId]);
-
-    for (let i = 0; i < selectedQuestionIds.length; i++) {
-      await client.query(`
-        INSERT INTO assignment_question (assignment_id, question_id, points, display_order) 
-        VALUES ($1, $2, $3, $4)
-      `, [assignmentId, selectedQuestionIds[i], 1, i + 1]); 
+    if (selectedQuestionIds.length === 0) {
+      return { success: false, message: '⚠️ Vui lòng tick chọn ít nhất 1 câu hỏi!' };
     }
 
-    await client.query('COMMIT');
-    return { success: true, message: '✅ Đã cập nhật bài tập thành công!' };
-  } catch (error: any) {
-    await client.query('ROLLBACK');
-    return { success: false, message: 'Lỗi cập nhật: ' + error.message };
-  } finally {
-    client.release();
+    const client = await pgPool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const dueDateStr = formData.get('due_date') as string;
+      const maxAttempts = formData.get('max_attempts') ? Number(formData.get('max_attempts')) : null;
+
+      const updateRes = await client.query(
+        `
+        UPDATE assignment 
+        SET title = $1, description = $2, assignment_type = $3, time_limit_min = $4, due_date = $5, max_attempts = $6
+        WHERE assignment_id = $7 AND created_by = $8
+        RETURNING assignment_id
+      `,
+        [
+          formData.get('title'),
+          formData.get('description'),
+          formData.get('assignment_type'),
+          Number(formData.get('time_limit_min')) || null,
+          dueDateStr ? new Date(dueDateStr) : null,
+          maxAttempts,
+          assignmentId,
+          user.id,
+        ]
+      );
+
+      if ((updateRes.rowCount ?? 0) === 0) {
+        await client.query('ROLLBACK');
+        return { success: false, message: 'Không tìm thấy bài tập hoặc bạn không có quyền sửa' };
+      }
+
+      await client.query('DELETE FROM assignment_question WHERE assignment_id = $1', [assignmentId]);
+
+      for (let i = 0; i < selectedQuestionIds.length; i++) {
+        await client.query(
+          `
+          INSERT INTO assignment_question (assignment_id, question_id, points, display_order) 
+          VALUES ($1, $2, $3, $4)
+        `,
+          [assignmentId, selectedQuestionIds[i], 1, i + 1]
+        );
+      }
+
+      await client.query('COMMIT');
+      return { success: true, message: '✅ Đã cập nhật bài tập thành công!' };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      return { success: false, message: 'Lỗi cập nhật: ' + getErrorMessage(error) };
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { success: false, message: error.message };
+    }
+    return { success: false, message: getErrorMessage(error) };
   }
 }

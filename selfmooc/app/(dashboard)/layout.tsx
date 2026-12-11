@@ -1,30 +1,11 @@
-import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { getSessionUser } from '@/lib/auth';
 import Sidebar from '../components/layout/Sidebar';
 import Header from '../components/layout/Header';
 import { SidebarProvider } from '../components/layout/SidebarContext';
 
-function getUserFromToken(token: string) {
-  try {
-    if (!token || typeof token !== 'string') return null;
-    const parts = token.split('.');
-    if (parts.length < 2 || !parts[1]) return null;
-    const decoded = Buffer.from(parts[1], 'base64').toString('utf-8');
-    return JSON.parse(decoded);
-  } catch (error) {
-    return null; 
-  }
-}
-
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  
-  if (!token) {
-    redirect('/login');
-  }
-
-  const user = getUserFromToken(token);
+  const user = await getSessionUser();
 
   if (!user) {
     redirect('/login');

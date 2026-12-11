@@ -1,24 +1,15 @@
-import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getSessionUser } from '@/lib/auth';
 import TeacherDashboard from './components/TeacherDashboard';
 import StudentDashboard from './components/StudentDashboard';
 import ParentDashboard from './components/ParentDashboard';
 
-function getUserFromToken(token: string) {
-  try {
-    if (!token || typeof token !== 'string') return null;
-    const parts = token.split('.');
-    if (parts.length < 2 || !parts[1]) return null;
-    return JSON.parse(Buffer.from(parts[1], 'base64').toString('utf-8'));
-  } catch (error) {
-    return null;
-  }
-}
-
 export default async function DashboardPage() {
-  const token = (await cookies()).get('session')?.value;
-  const user = token ? getUserFromToken(token) : null;
+  const user = await getSessionUser();
 
-  if (!user) return null;
+  if (!user) {
+    redirect('/login');
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">

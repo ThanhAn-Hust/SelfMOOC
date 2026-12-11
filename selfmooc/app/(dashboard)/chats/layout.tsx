@@ -1,16 +1,17 @@
-import { cookies } from 'next/headers';
-import Sidebar from '../../components/layout/Sidebar';
-import Header from '../../components/layout/Header';
+import { redirect } from 'next/navigation';
+import { getSessionUser } from '@/lib/auth';
 import Link from 'next/link';
 import { getTeacherChatListService, getParentChatListService } from '@/modules/chats/services/chat.service';
-import { UserProvider } from './user-provider'; // 👈 đổi import
+import { UserProvider } from './user-provider';
 
 export default async function MessagingLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  
-  const payload = JSON.parse(Buffer.from(token!.split('.')[1], 'base64').toString());
-  const user = { ...payload, id: payload.id, role: payload.role };
+  const user = await getSessionUser();
+  if (!user) {
+    redirect('/login');
+  }
+  if (user.role === 'student') {
+    redirect('/');
+  }
   const isTeacher = user.role === 'teacher';
 
   const chatList = isTeacher 

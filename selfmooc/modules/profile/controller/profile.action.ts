@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { sendOtpEmail } from '@/lib/mail';
+import { getSessionUser } from '@/lib/auth';
 import { 
   getUserProfileFromDB, 
   updateUserProfileInDB, 
@@ -11,30 +12,15 @@ import {
   updatePasswordInDB 
 } from '../models/profile.model';
 
-// Hàm giải mã JWT (Nên đưa ra file helper/util riêng nếu dùng chung nhiều nơi)
-function getUserFromToken(token: string) {
-  try {
-    const payload = token.split('.')[1];
-    const decoded = Buffer.from(payload, 'base64').toString('utf-8');
-    return JSON.parse(decoded);
-  } catch (error) {
-    return null;
-  }
-}
-
 // ==========================================
 // 1. HÀM LẤY THÔNG TIN CÁ NHÂN
 // ==========================================
 export async function getProfileAction() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  if (!token) return { success: false, message: 'Chưa đăng nhập' };
-
-  const user = getUserFromToken(token);
-  if (!user) return { success: false, message: 'Token không hợp lệ' };
+  const user = await getSessionUser();
+  if (!user) return { success: false, message: 'Chưa đăng nhập hoặc phiên đăng nhập không hợp lệ' };
 
   try {
-    const profileData = await getUserProfileFromDB(user.id, user.role);
+    const profileData = await getUserProfileFromDB(String(user.id), user.role);
     if (!profileData) return { success: false, message: 'Không tìm thấy hồ sơ' };
 
     return { success: true, data: profileData, role: user.role };
@@ -47,13 +33,9 @@ export async function getProfileAction() {
 // ==========================================
 // 2. HÀM CẬP NHẬT THÔNG TIN
 // ==========================================
-export async function updateProfileAction(formData: any) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  if (!token) return { success: false, message: 'Chưa đăng nhập' };
-
-  const user = getUserFromToken(token);
-  if (!user) return { success: false, message: 'Token không hợp lệ' };
+export async function updateProfileAction(formData: unknown) {
+  const user = await getSessionUser();
+  if (!user) return { success: false, message: 'Chưa đăng nhập hoặc phiên đăng nhập không hợp lệ' };
 
   // Xác thực dữ liệu bằng Zod
   const schema = z.object({
@@ -72,7 +54,7 @@ export async function updateProfileAction(formData: any) {
 
   try {
     // Gọi Model xử lý DB
-    await updateUserProfileInDB(user.id, user.role, { name, phone, dobValue });
+    await updateUserProfileInDB(String(user.id), user.role, { name, phone, dobValue });
     return { success: true, message: '🎉 Cập nhật hồ sơ siêu tốc thành công! 🚀' };
   } catch (error) {
     console.error(error);
@@ -85,10 +67,7 @@ export async function updateProfileAction(formData: any) {
 // ==========================================
 export async function requestOtpAction() {
   const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  if (!token) return { success: false, message: 'Chưa đăng nhập' };
-
-  const user = getUserFromToken(token);
+  const user = await getSessionUser();
   if (!user || user.role === 'student') return { success: false, message: 'Không hợp lệ' };
 
   const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
@@ -115,11 +94,8 @@ export async function requestOtpAction() {
 // ==========================================
 export async function changePasswordAction(formData: FormData) {
   const cookieStore = await cookies();
-  const token = cookieStore.get('session')?.value;
-  if (!token) return { success: false, message: 'Chưa đăng nhập' };
-
-  const user = getUserFromToken(token);
-  if (!user) return { success: false, message: 'Token không hợp lệ' };
+  const user = await getSessionUser();
+  if (!user) return { success: false, message: 'Chưa đăng nhập hoặc phiên đăng nhập không hợp lệ' };
 
   const oldPassword = formData.get('old_password') as string;
   const newPassword = formData.get('new_password') as string;
@@ -138,7 +114,7 @@ export async function changePasswordAction(formData: FormData) {
 
   try {
     // 1. Gọi Model lấy Hash cũ
-    const currentHash = await getPasswordHashFromDB(user.id, user.role);
+    const currentHash = await getPasswordHashFromDB(String(user.id), user.role);
     if (!currentHash) return { success: false, message: 'Không tìm thấy người dùng' };
 
     // 2. So sánh mật khẩu
@@ -147,7 +123,7 @@ export async function changePasswordAction(formData: FormData) {
 
     // 3. Gọi Model cập nhật Hash mới
     const hashedNewPassword = await bcrypt.hash(newPassword, 10);
-    await updatePasswordInDB(user.id, user.role, hashedNewPassword);
+    await updatePasswordInDB(String(user.id), user.role, hashedNewPassword);
 
     if (user.role === 'teacher' || user.role === 'parent') {
       cookieStore.delete('reset_otp');
