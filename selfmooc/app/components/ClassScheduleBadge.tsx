@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Calendar, Clock } from 'lucide-react';
 import { getClassScheduleAction } from '@/modules/classes/controller/schedule.action';
 import type { ScheduleItemDTO } from '@/lib/types';
 
@@ -9,20 +10,31 @@ export default function ClassScheduleBadge({ classId }: { classId: number }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    async function loadSchedule() {
-      const res = await getClassScheduleAction(classId);
+    let cancelled = false;
+    getClassScheduleAction(classId).then((res) => {
+      if (cancelled) return;
       if (res.success) setSchedules(res.data);
       setIsLoading(false);
-    }
-    loadSchedule();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [classId]);
 
-  if (isLoading) return <div className="mt-4 flex gap-2 animate-pulse"><div className="h-6 w-16 bg-slate-700/50 rounded"></div></div>;
+  if (isLoading) {
+    return (
+      <div className="flex gap-2 animate-pulse">
+        <div className="h-6 w-24 bg-[var(--bg-subtle)] rounded-[var(--radius-sm)]" />
+      </div>
+    );
+  }
+
   if (schedules.length === 0) {
     return (
       <div className="flex flex-wrap gap-1.5">
-        <span className="flex items-center gap-1 bg-slate-500/10 text-slate-400 text-xs font-bold px-2.5 py-1 rounded-md border border-slate-500/20 shadow-sm">
-          📅 Chưa xếp lịch
+        <span className="inline-flex items-center gap-1.5 bg-[var(--bg-subtle)] text-[var(--ink-muted)] text-xs font-medium px-2.5 py-1 rounded-[var(--radius-sm)] border border-[var(--border-subtle)]">
+          <Calendar className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+          <span>Chưa xếp lịch</span>
         </span>
       </div>
     );
@@ -30,7 +42,6 @@ export default function ClassScheduleBadge({ classId }: { classId: number }) {
 
   const days = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-  // 🎯 Hàm xử lý format thời gian an toàn
   const formatTimeSafely = (timeStr: string | null | undefined) => {
     if (!timeStr) return '--:--';
     if (typeof timeStr === 'string') return timeStr.substring(0, 5);
@@ -40,13 +51,15 @@ export default function ClassScheduleBadge({ classId }: { classId: number }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {schedules.map((s) => (
-        <span 
-          key={s.schedule_id} 
-          className="flex items-center gap-1 bg-sky-500/10 text-sky-400 text-xs font-bold px-2.5 py-1 rounded-md border border-sky-500/20 shadow-sm"
+        <span
+          key={s.schedule_id}
+          className="inline-flex items-center gap-1.5 bg-[var(--brand-tint)] text-[var(--brand-primary)] text-xs font-medium px-2.5 py-1 rounded-[var(--radius-sm)] tabular-nums"
           title={`Phòng: ${s.room || 'Chưa xếp'}`}
         >
-          {/* 🎯 Đã cập nhật để hiển thị cả Giờ bắt đầu và Giờ kết thúc */}
-          🕒 {days[s.day_of_week - 1]} ({formatTimeSafely(s.start_time)} - {formatTimeSafely(s.end_time)})
+          <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+          <span>
+            {days[s.day_of_week - 1]} ({formatTimeSafely(s.start_time)} - {formatTimeSafely(s.end_time)})
+          </span>
         </span>
       ))}
     </div>

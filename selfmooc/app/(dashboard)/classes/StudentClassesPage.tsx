@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { getMyLearningAction } from '@/modules/courses/controller/course.action'; 
-// 🎯 1. IMPORT COMPONENT LỊCH HỌC VÀO ĐÂY
-import ClassScheduleBadge from '@/app/components/ClassScheduleBadge'; 
+import { ArrowRight, BookOpen, GraduationCap } from 'lucide-react';
+import { getMyLearningAction } from '@/modules/courses/controller/course.action';
+import ClassScheduleBadge from '@/app/components/ClassScheduleBadge';
 
 interface StudentClassItem {
   class_id: number;
@@ -16,80 +16,111 @@ interface StudentClassItem {
   overall_grade?: number | string | null;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  ACTIVE: 'Đang học',
+  COMPLETED: 'Hoàn thành',
+  DROPPED: 'Đã dừng',
+};
+
 export default function StudentClassesPage() {
   const [classes, setClasses] = useState<StudentClassItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    async function loadClasses() {
-      const res = await getMyLearningAction();
+    let cancelled = false;
+    getMyLearningAction().then((res) => {
+      if (cancelled) return;
       if (res.success) setClasses(res.data);
       setIsLoading(false);
-    }
-    loadClasses();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (isLoading) {
-    return <div className="text-center mt-20 text-xl font-bold text-sky-500 animate-pulse">⏳ Đang tải lớp học của bạn...</div>;
+    return (
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-12 text-center text-sm text-[var(--ink-muted)]">
+          Đang tải danh sách lớp học...
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="max-w-6xl mx-auto pb-10">
-      <div className="flex items-center gap-4 mb-10">
-        <span className="text-5xl drop-shadow-md">🎒</span>
-        <div>
-          <h1 className="text-4xl font-black text-gray-800 tracking-tight">Lớp Học Của Tớ</h1>
-          <p className="text-gray-500 font-bold mt-1">Sẵn sàng khám phá những kiến thức mới chưa nào?</p>
-        </div>
+    <div className="max-w-6xl mx-auto space-y-6 pb-10">
+      <div>
+        <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          Lớp học của bạn
+        </h1>
+        <p className="text-sm text-[var(--ink-muted)] mt-1">
+          Danh sách lớp đang theo học, lịch học và điểm tổng kết.
+        </p>
       </div>
 
       {classes.length === 0 ? (
-        <div className="bg-white rounded-[var(--radius-lg)] p-12 text-center border border-dashed border-[var(--border-strong)]">
-          <span className="text-8xl mb-6 block">🏝️</span>
-          <h3 className="text-2xl font-black text-gray-400">Bạn chưa tham gia lớp nào!</h3>
-          <p className="text-gray-400 mt-2 font-bold">Hãy đợi Thầy/Cô thêm bạn vào lớp nhé.</p>
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-12 text-center border border-dashed border-[var(--border-strong)]">
+          <GraduationCap className="w-8 h-8 mx-auto mb-3 text-[var(--ink-muted)]" strokeWidth={1.75} />
+          <h2 className="text-[17px] font-semibold text-[var(--ink-primary)]">
+            Bạn chưa tham gia lớp nào
+          </h2>
+          <p className="text-sm text-[var(--ink-muted)] mt-1">
+            Hãy đợi giáo viên thêm bạn vào lớp học để bắt đầu.
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {classes.map((cls) => (
-            <div key={cls.class_id} className="group bg-white rounded-[var(--radius-lg)] p-6 border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] transition-colors relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-gradient-to-l from-blue-500 to-sky-400 text-white px-6 py-2 rounded-bl-[2rem] font-black text-xs shadow-md">
-                {cls.academic_year}
-              </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {classes.map((cls) => {
+            const statusKey = cls.enrollment_status?.toUpperCase() || '';
+            const statusLabel = STATUS_LABELS[statusKey] || cls.enrollment_status;
 
-              <div className="mb-6 mt-4">
-                <div className="flex items-center gap-2 text-blue-500 font-black text-xs uppercase tracking-widest mb-3">
-                  <span className="text-2xl">{cls.thumbnail_url || '📘'}</span>
-                  {cls.course_name}
-                </div>
-                <h2 className="text-2xl font-black text-gray-800 leading-tight group-hover:text-blue-600 transition-colors mb-4">
-                  {cls.class_name}
-                </h2>
-                
-                {/* 🎯 2. NHÚNG LỊCH HỌC VÀO ĐÂY (Ngay dưới tên lớp) */}
-                <div className="w-fit">
+            return (
+              <div
+                key={cls.class_id}
+                className="group bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[var(--brand-primary)] min-w-0">
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                      <span className="truncate">{cls.course_name}</span>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] text-xs font-mono shrink-0">
+                      {cls.academic_year}
+                    </span>
+                  </div>
+
+                  <h2 className="text-[19px] font-semibold text-[var(--ink-primary)] leading-snug group-hover:text-[var(--brand-primary)] transition-colors">
+                    {cls.class_name}
+                  </h2>
+
                   <ClassScheduleBadge classId={cls.class_id} />
                 </div>
-              </div>
 
-              <div className="flex flex-wrap gap-3 mb-8">
-                <div className="bg-sky-50 text-sky-600 px-4 py-2 rounded-xl text-sm font-bold border-2 border-sky-100">
-                  Trạng thái: <span className="uppercase">{cls.enrollment_status}</span>
-                </div>
-                {cls.overall_grade && (
-                  <div className="bg-green-50 text-green-600 px-4 py-2 rounded-xl text-sm font-bold border-2 border-green-100">
-                    Điểm: {cls.overall_grade}
+                <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-[var(--radius-sm)] bg-[var(--brand-tint)] text-[var(--brand-primary)] text-xs font-medium">
+                      {statusLabel}
+                    </span>
+                    {cls.overall_grade != null && cls.overall_grade !== '' && (
+                      <span className="px-2.5 py-1 rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--ink-primary)] text-xs font-medium tabular-nums">
+                        Điểm: {cls.overall_grade}
+                      </span>
+                    )}
                   </div>
-                )}
-              </div>
 
-              <Link href={`/classes/${cls.class_id}`}>
-                <button className="w-full py-4 bg-gradient-to-r from-sky-400 to-blue-500 text-white font-black rounded-2xl group-hover:shadow-[0_6px_0_rgb(29,78,216)] transition-all flex items-center justify-center gap-3 active:translate-y-1 active:shadow-none">
-                  <span className="text-xl">🚀</span> VÀO LỚP NGAY
-                </button>
-              </Link>
-            </div>
-          ))}
+                  <Link
+                    href={`/classes/${cls.class_id}`}
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors inline-flex items-center justify-center gap-2"
+                  >
+                    <span>Vào lớp học</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
