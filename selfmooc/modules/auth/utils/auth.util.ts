@@ -1,25 +1,50 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { AuthUser } from '../models/auth.model';
 
-// Đọc mã bí mật từ file .env
-const secretKey = new TextEncoder().encode(process.env.JWT_SECRET);
+const MIN_SECRET_LENGTH = 16;
 
-// Hàm 1: Tạo Token (Mã hóa thông tin user thành 1 chuỗi dài)
-export async function signToken(payload: AuthUser): Promise<string> {
-  return await new SignJWT({ ...payload }) // Nhét thông tin user vào token
-    .setProtectedHeader({ alg: 'HS256' })  // Thuật toán mã hóa
-    .setIssuedAt()                         // Thời gian tạo
-    .setExpirationTime('7d')               // Token sống được 7 ngày
-    .sign(secretKey);                      // Ký tên bằng chìa khóa bí mật
+export function getJwtSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < MIN_SECRET_LENGTH) {
+    throw new Error('JWT_SECRET environment variable must be set (min 16 chars)');
+  }
+  return new TextEncoder().encode(secret);
 }
 
-// Hàm 2: Giải mã Token (Dùng để kiểm tra xem user là ai ở các Request sau)
+export async function signToken(payload: AuthUser): Promise<string> {
+  return new SignJWT({
+    id: payload.id,
+    email: payload.email,
+    name: payload.name,
+    role: payload.role,
+    avatar_url: payload.avatar_url ?? null,
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('7d')
+    .sign(getJwtSecret());
+}
+
 export async function verifyToken(token: string): Promise<AuthUser | null> {
   try {
-    const { payload } = await jwtVerify(token, secretKey);
-    return payload as unknown as AuthUser;
-  } catch (error) {
-    console.error('Token không hợp lệ hoặc đã hết hạn');
+    const { payload } = await jwtVerify(token, getJwtSecret(), {
+      algorithms: ['HS256'],
+    });
+    if (
+      typeof payload.id !== 'number' ||
+      typeof payload.name !== 'string' ||
+      (payload.role !== 'student' && payload.role !== 'teacher' && payload.role !== 'parent')
+    ) {
+      return null;
+    }
+    return {
+      id: payload.id,
+      email: typeof payload.email === 'string' ? payload.email : '',
+      name: payload.name,
+      role: payload.role,
+      avatar_url: typeof payload.avatar_url === 'string' ? payload.avatar_url : null,
+    };
+  } catch {
     return null;
   }
 }
