@@ -20,6 +20,8 @@ export interface ClassDTO {
   semester: number;
   max_students: number;
   student_count?: number;
+  theme_color?: string | null;
+  thumbnail_url?: string | null;
   created_at?: string;
 }
 
@@ -61,6 +63,7 @@ export interface QuestionContentDTO {
 export interface QuestionDTO {
   question_id: number;
   course_id?: number;
+  chapter?: string;
   question_type: 'multiple_choice' | 'true_false' | 'essay' | string;
   difficulty?: 'easy' | 'medium' | 'hard' | string;
   points?: number;
@@ -78,6 +81,7 @@ export interface AssignmentDTO {
   time_limit_min?: number | null;
   max_attempts?: number | null;
   student_attempts?: number;
+  question_count?: number;
   created_at?: string;
 }
 

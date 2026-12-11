@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getPendingSubmissionsAction } from '@/modules/assignments/controller/submission.action';
+import type { SubmissionDTO } from '@/lib/types';
 
 export default function TeacherGradingPage() {
-  const [pendingSubmissions, setPendingSubmissions] = useState<any[]>([]);
+  const [pendingSubmissions, setPendingSubmissions] = useState<SubmissionDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export default function TeacherGradingPage() {
               {/* Thông tin học sinh */}
               <div className="bg-gray-50 p-4 rounded-2xl mb-6 flex items-center gap-3 border border-gray-200">
                 <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-black border border-indigo-200">
-                  {sub.student_name.charAt(0)}
+                  {(sub.student_name || 'H').charAt(0)}
                 </div>
                 <div>
                   <p className="font-bold text-gray-700">{sub.student_name}</p>

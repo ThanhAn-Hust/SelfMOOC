@@ -6,8 +6,18 @@ import { getMyLearningAction } from '@/modules/courses/controller/course.action'
 // 🎯 1. IMPORT COMPONENT LỊCH HỌC VÀO ĐÂY
 import ClassScheduleBadge from '@/app/components/ClassScheduleBadge'; 
 
+interface StudentClassItem {
+  class_id: number;
+  class_name: string;
+  course_name: string;
+  academic_year: string;
+  thumbnail_url?: string | null;
+  enrollment_status: string;
+  overall_grade?: number | string | null;
+}
+
 export default function StudentClassesPage() {
-  const [classes, setClasses] = useState<any[]>([]);
+  const [classes, setClasses] = useState<StudentClassItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {

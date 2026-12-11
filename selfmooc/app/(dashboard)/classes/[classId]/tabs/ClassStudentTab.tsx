@@ -1,37 +1,53 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { useEffect, useState, useCallback } from 'react';
 import { getClassStudentsAction, removeStudentAction } from '@/modules/classes/controller/class.action';
 import { addStudentsToClassAction } from '@/modules/classes/controller/enrollment.action';
+import { useToast } from '@/app/components/ui/ToastProvider';
+
+interface ClassStudentItem {
+  student_id: number;
+  student_code: string;
+  name: string;
+  email?: string;
+  avatar_url?: string | null;
+}
 
 export default function ClassStudentsTab({ classId }: { classId: number }) {
-  const [students, setStudents] = useState<any[]>([]);
+  const { toast } = useToast();
+  const [students, setStudents] = useState<ClassStudentItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
   const [message, setMessage] = useState('');
   const [selectedExcel, setSelectedExcel] = useState<File | null>(null);
 
-  // Tự động tải danh sách khi mở Tab
-  const loadStudents = async () => {
+  const loadStudents = useCallback(async () => {
     setIsLoading(true);
     const res = await getClassStudentsAction(classId);
-    if (res.success) setStudents(res.data);
+    if (res.success) setStudents(res.data as ClassStudentItem[]);
     setIsLoading(false);
-  };
-
-  useEffect(() => {
-    loadStudents();
   }, [classId]);
 
-  // Xử lý xóa học sinh
-  const handleRemoveStudent = async (studentId: number, studentName: string) => {
-    if (window.confirm(`Bạn có chắc chắn muốn xóa học sinh ${studentName} khỏi lớp không?`)) {
-      const res = await removeStudentAction(classId, studentId);
-      if (res.success) {
-        setStudents(prev => prev.filter(s => s.student_id !== studentId)); 
-      } else {
-        alert(res.message);
-      }
+  useEffect(() => {
+    let cancelled = false;
+    getClassStudentsAction(classId).then((res) => {
+      if (cancelled) return;
+      if (res.success) setStudents(res.data as ClassStudentItem[]);
+      setIsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [classId]);
+
+  const handleRemoveStudent = async (studentId: number) => {
+    const res = await removeStudentAction(classId, studentId);
+    if (res.success) {
+      setStudents((prev) => prev.filter((s) => s.student_id !== studentId));
+      toast(res.message || 'Đã xóa học sinh khỏi lớp', 'success');
+    } else {
+      toast(res.message || 'Lỗi khi xóa học sinh', 'error');
     }
   };
 
@@ -124,14 +140,25 @@ export default function ClassStudentsTab({ classId }: { classId: number }) {
                 <div key={student.student_id} className="bg-white rounded-2xl p-4 border-2 border-gray-100 flex items-center justify-between hover:border-sky-300 hover:bg-sky-50/50 transition-colors group">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 bg-gray-100 rounded-full overflow-hidden flex items-center justify-center text-xl border-2 border-white shadow-sm">
-                      {student.avatar_url ? <img src={student.avatar_url} alt="avt" className="w-full h-full object-cover" /> : '🐶'}
+                      {student.avatar_url ? (
+                        <Image
+                          src={student.avatar_url}
+                          alt={student.name}
+                          width={48}
+                          height={48}
+                          unoptimized
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        '🐶'
+                      )}
                     </div>
                     <div>
                       <h3 className="font-bold text-gray-800 text-lg">{student.name}</h3>
                       <p className="text-xs font-mono font-bold text-sky-600 bg-sky-100 px-2 py-0.5 rounded mt-1 inline-block border border-sky-200">{student.student_code}</p>
                     </div>
                   </div>
-                  <button onClick={() => handleRemoveStudent(student.student_id, student.name)} className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center hover:bg-rose-100 hover:text-rose-500 transition-colors font-bold" title="Xóa khỏi lớp">
+                  <button type="button" onClick={() => handleRemoveStudent(student.student_id)} className="w-10 h-10 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center hover:bg-rose-100 hover:text-rose-500 transition-colors font-bold" title="Xóa khỏi lớp">
                     ✕
                   </button>
                 </div>

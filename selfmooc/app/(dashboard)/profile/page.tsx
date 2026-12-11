@@ -1,13 +1,23 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-// Nhớ import 2 hàm mới vào đây nhé!
-import { getProfileAction, updateProfileAction, requestOtpAction, changePasswordAction } from '@/modules/profile/controller/profile.action'; 
+import { getProfileAction, updateProfileAction, requestOtpAction, changePasswordAction } from '@/modules/profile/controller/profile.action';
+
+interface ProfileData {
+  name?: string;
+  email?: string;
+  phone?: string | null;
+  dob?: string | null;
+  avatar_url?: string | null;
+  student_code?: string;
+  role?: string;
+}
 
 export default function ProfilePage() {
   const router = useRouter();
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<ProfileData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
   // State Form Thông tin
@@ -101,7 +111,18 @@ export default function ProfilePage() {
           {/* CỘT TRÁI: Thẻ ID Card */}
           <div className="w-full md:w-1/3 flex flex-col items-center bg-gradient-to-b from-sky-100 to-white rounded-3xl p-6 border-2 border-sky-200 shadow-xl sticky top-8">
             <div className="w-32 h-32 bg-yellow-200 rounded-full flex items-center justify-center text-6xl shadow-md mb-4 border-4 border-white overflow-hidden">
-              {profile?.avatar_url ? <img src={profile.avatar_url} className="w-full h-full object-cover" /> : ({'teacher': '👩‍🏫', 'parent': '👨‍👩‍👧', 'student': '🐶'}[profile?.role as string] || '🐶')}
+              {profile?.avatar_url ? (
+                <Image
+                  src={profile.avatar_url}
+                  alt={profile.name || 'Avatar'}
+                  width={128}
+                  height={128}
+                  unoptimized
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                {'teacher': '👩‍🏫', 'parent': '👨‍👩‍👧', 'student': '🐶'}[profile?.role as string] || '🐶'
+              )}
             </div>
             <h2 className="text-xl font-bold text-gray-800 text-center mb-1">{profile?.name}</h2>
             <p className="text-sm font-bold text-purple-600 bg-purple-100 px-3 py-1 rounded-full mb-4 text-center">

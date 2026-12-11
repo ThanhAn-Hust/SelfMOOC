@@ -193,29 +193,41 @@ export function useAntiCheat({
   }, [enabled, isDisqualified, triggerViolation]);
 
   // 5. Theo dõi trạng thái Fullscreen
+  const wasFullscreenRef = useRef(false);
   useEffect(() => {
     if (!enabled || isDisqualified) return;
 
     const handleFullscreenChange = () => {
       const isNowFullscreen = !!document.fullscreenElement;
+      if (wasFullscreenRef.current && !isNowFullscreen) {
+        triggerViolation('Thoát khỏi chế độ toàn màn hình trong khi làm bài thi');
+      }
+      wasFullscreenRef.current = isNowFullscreen;
       setIsFullscreen(isNowFullscreen);
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, [enabled, isDisqualified]);
+  }, [enabled, isDisqualified, triggerViolation]);
 
   // 6. Phát hiện mở DevTools thông qua chênh lệch kích thước cửa sổ
+  const devToolsStreakRef = useRef(0);
   useEffect(() => {
     if (!enabled || isDisqualified) return;
 
     const interval = setInterval(() => {
-      const threshold = 160;
+      const threshold = 220;
       const widthThreshold = window.outerWidth - window.innerWidth > threshold;
       const heightThreshold = window.outerHeight - window.innerHeight > threshold;
 
       if (widthThreshold || heightThreshold) {
-        triggerViolation('Phát hiện cửa sổ DevTools mở bên cạnh trình duyệt');
+        devToolsStreakRef.current += 1;
+        if (devToolsStreakRef.current >= 2) {
+          devToolsStreakRef.current = 0;
+          triggerViolation('Phát hiện cửa sổ DevTools mở bên cạnh trình duyệt');
+        }
+      } else {
+        devToolsStreakRef.current = 0;
       }
     }, 2000);
 

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { 
   getMyCoursesAction, 
   createCourseAction, 
@@ -8,37 +8,48 @@ import {
   deleteCourseAction,
   togglePublishAction 
 } from '@/modules/courses/controller/course.action';
+import { ConfirmDialog } from '@/app/components/ui/ConfirmDialog';
+import { useToast } from '@/app/components/ui/ToastProvider';
+import type { CourseDTO } from '@/lib/types';
 
 export default function TeacherCoursesPage() {
-  const [courses, setCourses] = useState<any[]>([]);
+  const { toast } = useToast();
+  const [courses, setCourses] = useState<CourseDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
-  // State quản lý Modal dùng chung cho cả Tạo & Sửa
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingCourse, setEditingCourse] = useState<any | null>(null); // Nếu null -> Đang Tạo mới. Nếu có data -> Đang Sửa
+  const [editingCourse, setEditingCourse] = useState<CourseDTO | null>(null);
+  const [confirmDeleteCourse, setConfirmDeleteCourse] = useState<{ id: number; name: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
 
-  const loadCourses = async () => {
+  const loadCourses = useCallback(async () => {
     const res = await getMyCoursesAction();
-    if (res.success) setCourses(res.data);
+    if (res.success) setCourses(res.data as CourseDTO[]);
     setIsLoading(false);
-  };
-
-  useEffect(() => {
-    loadCourses();
   }, []);
 
-  // Mở popup để Tạo mới
+  useEffect(() => {
+    let cancelled = false;
+    getMyCoursesAction().then((res) => {
+      if (cancelled) return;
+      if (res.success) setCourses(res.data as CourseDTO[]);
+      setIsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const openCreateModal = () => {
     setEditingCourse(null);
     setMessage('');
     setIsModalOpen(true);
   };
 
-  // Mở popup để Sửa
-  const openEditModal = (course: any) => {
+  const openEditModal = (course: CourseDTO) => {
     setEditingCourse(course);
     setMessage('');
     setIsModalOpen(true);
@@ -70,24 +81,28 @@ export default function TeacherCoursesPage() {
     setIsSubmitting(false);
   };
 
-  // Xử lý Xóa (Có hỏi xác nhận trước khi xóa)
-  const handleDelete = async (courseId: number, courseName: string) => {
-    if (window.confirm(`⚠️ Bạn có chắc chắn muốn xóa môn "${courseName}" không? Mọi dữ liệu liên quan sẽ bị mất vĩnh viễn!`)) {
-      const res = await deleteCourseAction(courseId);
-      if (res.success) {
-        setCourses(prev => prev.filter(c => c.course_id !== courseId)); // Xóa ngay trên giao diện cho mượt
-      } else {
-        alert(res.message);
-      }
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteCourse) return;
+    setIsDeleting(true);
+    const res = await deleteCourseAction(confirmDeleteCourse.id);
+    if (res.success) {
+      setCourses((prev) => prev.filter((c) => c.course_id !== confirmDeleteCourse.id));
+      toast(res.message || 'Đã xóa môn học', 'success');
+    } else {
+      toast(res.message || 'Lỗi khi xóa môn học', 'error');
     }
+    setIsDeleting(false);
+    setConfirmDeleteCourse(null);
   };
 
   const handleTogglePublish = async (courseId: number, currentStatus: boolean) => {
-    setCourses(prev => prev.map(c => c.course_id === courseId ? { ...c, is_published: !currentStatus } : c));
+    setCourses((prev) =>
+      prev.map((c) => (c.course_id === courseId ? { ...c, is_published: !currentStatus } : c))
+    );
     const res = await togglePublishAction(courseId, !currentStatus);
     if (!res.success) {
-      alert(res.message);
-      loadCourses(); 
+      toast(res.message || 'Không thể cập nhật trạng thái', 'error');
+      await loadCourses();
     }
   };
 
@@ -118,10 +133,10 @@ export default function TeacherCoursesPage() {
           {courses.map((course) => (
             <div key={course.course_id} className="bg-white rounded-3xl overflow-hidden shadow-sm border-2 transition-all hover:shadow-xl hover:-translate-y-1 relative group" style={{ borderColor: course.theme_color || '#e5e7eb' }}>
               
-              {/* NÚT XÓA (Chỉ hiện khi di chuột vào thẻ) */}
-              <button 
-                onClick={() => handleDelete(course.course_id, course.name)}
-                className="absolute top-3 left-3 w-8 h-8 bg-white/80 backdrop-blur-sm text-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all z-10 shadow-sm"
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteCourse({ id: course.course_id, name: course.name })}
+                className="absolute top-3 left-3 w-8 h-8 bg-white/80 backdrop-blur-sm text-red-500 rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all z-10 shadow-sm"
                 title="Xóa môn học"
               >
                 🗑️
@@ -197,12 +212,12 @@ export default function TeacherCoursesPage() {
 
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-1">Mô tả ngắn</label>
-                <textarea name="description" defaultValue={editingCourse?.description} rows={3} placeholder="Giới thiệu đôi nét..." className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors resize-none"></textarea>
+                <textarea name="description" defaultValue={editingCourse?.description ?? ''} rows={3} placeholder="Giới thiệu đôi nét..." className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors resize-none"></textarea>
               </div>
 
               <div>
                  <label className="block text-sm font-bold text-gray-700 mb-1">Icon đại diện (Emoji)</label>
-                 <input name="thumbnail_url" defaultValue={editingCourse?.thumbnail_url} placeholder="VD: 🐯, 🚀, 🍎" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors text-2xl" />
+                 <input name="thumbnail_url" defaultValue={editingCourse?.thumbnail_url ?? ''} placeholder="VD: 🐯, 🚀, 🍎" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors text-2xl" />
               </div>
 
               {message && (
@@ -218,6 +233,15 @@ export default function TeacherCoursesPage() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={confirmDeleteCourse !== null}
+        title="Xóa môn học"
+        description={`Bạn có chắc chắn muốn xóa môn "${confirmDeleteCourse?.name ?? ''}" không? Mọi dữ liệu liên quan sẽ bị mất vĩnh viễn!`}
+        confirmLabel="Xóa môn học"
+        isLoading={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmDeleteCourse(null)}
+      />
     </div>
   );
 }

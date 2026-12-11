@@ -1,48 +1,57 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { getCourseQuestionsAction } from '@/modules/courses/controller/question.action';
 import { createAssignmentAction, getClassAssignmentsAction, getCourseIdOfClassAction, updateAssignmentAction, getAssignmentSelectedQuestionsAction } from '@/modules/assignments/controller/assignment.action';
+import type { AssignmentDTO, QuestionDTO } from '@/lib/types';
 
 export default function ClassQuizzesTab({ classId }: { classId: number }) {
-  const [assignments, setAssignments] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<AssignmentDTO[]>([]);
   const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
-  const [courseQuestions, setCourseQuestions] = useState<any[]>([]);
+  const [courseQuestions, setCourseQuestions] = useState<QuestionDTO[]>([]);
   const [selectedQIds, setSelectedQIds] = useState<number[]>([]);
   const [isSubmittingQuiz, setIsSubmittingQuiz] = useState(false);
-  const [editingAssignment, setEditingAssignment] = useState<any>(null);
+  const [editingAssignment, setEditingAssignment] = useState<AssignmentDTO | null>(null);
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
-  const loadAssignments = async () => {
+  const loadAssignments = useCallback(async () => {
     setIsLoading(true);
     const res = await getClassAssignmentsAction(classId);
-    if (res.success) setAssignments(res.data);
+    if (res.success) setAssignments(res.data as AssignmentDTO[]);
     setIsLoading(false);
-  };
+  }, [classId]);
 
   useEffect(() => {
-    loadAssignments();
+    let cancelled = false;
+    getClassAssignmentsAction(classId).then((res) => {
+      if (cancelled) return;
+      if (res.success) setAssignments(res.data as AssignmentDTO[]);
+      setIsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [classId]);
 
   const handleOpenQuizModal = async () => {
     setIsQuizModalOpen(true);
     setEditingAssignment(null);
-    setSelectedQIds([]); 
+    setSelectedQIds([]);
     const courseRes = await getCourseIdOfClassAction(classId);
     if (courseRes.success && courseRes.courseId) {
       const qRes = await getCourseQuestionsAction(courseRes.courseId);
-      if (qRes.success) setCourseQuestions(qRes.data);
+      if (qRes.success) setCourseQuestions(qRes.data as QuestionDTO[]);
     }
   };
 
-  const handleEditAssignment = async (ass: any) => {
+  const handleEditAssignment = async (ass: AssignmentDTO) => {
     setIsQuizModalOpen(true);
     setEditingAssignment(ass);
     const courseRes = await getCourseIdOfClassAction(classId);
     if (courseRes.success && courseRes.courseId) {
       const qRes = await getCourseQuestionsAction(courseRes.courseId);
-      if (qRes.success) setCourseQuestions(qRes.data);
+      if (qRes.success) setCourseQuestions(qRes.data as QuestionDTO[]);
     }
     const selectedRes = await getAssignmentSelectedQuestionsAction(ass.assignment_id);
     if (selectedRes.success) setSelectedQIds(selectedRes.data);
@@ -74,7 +83,7 @@ export default function ClassQuizzesTab({ classId }: { classId: number }) {
           setMessage('');
         }, 1500);
       }
-    } catch (error) {
+    } catch {
       setMessage('❌ Đã xảy ra lỗi hệ thống khi lưu!');
     } finally {
       setIsSubmittingQuiz(false);
@@ -155,14 +164,14 @@ export default function ClassQuizzesTab({ classId }: { classId: number }) {
                     </div>
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-2">Thời gian (Phút)</label>
-                      <input name="time_limit_min" defaultValue={editingAssignment?.time_limit_min} type="number" placeholder="Vô hạn" className="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl text-gray-800 font-bold outline-none focus:border-amber-500" />
+                      <input name="time_limit_min" defaultValue={editingAssignment?.time_limit_min ?? ''} type="number" placeholder="Vô hạn" className="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl text-gray-800 font-bold outline-none focus:border-amber-500" />
                     </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-2">Lần làm tối đa</label>
-                      <input name="max_attempts" defaultValue={editingAssignment?.max_attempts} type="number" min="1" placeholder="Vô hạn" className="w-full px-4 py-3 bg-white border-2 border-amber-200 focus:border-amber-500 rounded-xl text-gray-800 font-bold outline-none" />
+                      <input name="max_attempts" defaultValue={editingAssignment?.max_attempts ?? ''} type="number" min="1" placeholder="Vô hạn" className="w-full px-4 py-3 bg-white border-2 border-amber-200 focus:border-amber-500 rounded-xl text-gray-800 font-bold outline-none" />
                     </div>
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-2">Hạn chót nộp bài</label>
@@ -172,7 +181,7 @@ export default function ClassQuizzesTab({ classId }: { classId: number }) {
 
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-2">Lời dặn dò</label>
-                    <textarea name="description" defaultValue={editingAssignment?.description} rows={3} placeholder="Chú ý làm bài cẩn thận nhé..." className="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl text-gray-800 font-medium outline-none resize-none focus:border-amber-500"></textarea>
+                    <textarea name="description" defaultValue={editingAssignment?.description ?? ''} rows={3} placeholder="Chú ý làm bài cẩn thận nhé..." className="w-full px-4 py-3 bg-white border-2 border-gray-200 rounded-xl text-gray-800 font-medium outline-none resize-none focus:border-amber-500"></textarea>
                   </div>
                   
                   {message && (

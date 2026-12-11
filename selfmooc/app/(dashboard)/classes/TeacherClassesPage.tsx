@@ -1,34 +1,43 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { getMyClassesListAction, createNewClassAction } from '@/modules/classes/controller/class.action';
 import { getMyCoursesAction } from '@/modules/courses/controller/course.action';
 import ClassScheduleBadge from '@/app/components/ClassScheduleBadge';
+import type { ClassDTO, CourseDTO } from '@/lib/types';
 
 export default function TeacherClassesPage() {
-  const [classes, setClasses] = useState<any[]>([]);
-  const [availableCourses, setAvailableCourses] = useState<any[]>([]);
+  const [classes, setClasses] = useState<ClassDTO[]>([]);
+  const [availableCourses, setAvailableCourses] = useState<CourseDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
-    // Gọi song song để lấy cả Lớp học và Khóa học (cho dropdown)
     const [clsRes, crsRes] = await Promise.all([
       getMyClassesListAction(),
-      getMyCoursesAction()
+      getMyCoursesAction(),
     ]);
-    if (clsRes.success) setClasses(clsRes.data);
-    if (crsRes.success) setAvailableCourses(crsRes.data);
+    if (clsRes.success) setClasses(clsRes.data as ClassDTO[]);
+    if (crsRes.success) setAvailableCourses(crsRes.data as CourseDTO[]);
     setIsLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
+    let cancelled = false;
+    Promise.all([getMyClassesListAction(), getMyCoursesAction()]).then(([clsRes, crsRes]) => {
+      if (cancelled) return;
+      if (clsRes.success) setClasses(clsRes.data as ClassDTO[]);
+      if (crsRes.success) setAvailableCourses(crsRes.data as CourseDTO[]);
+      setIsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

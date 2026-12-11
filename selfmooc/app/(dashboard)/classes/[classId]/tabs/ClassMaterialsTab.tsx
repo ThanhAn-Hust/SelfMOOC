@@ -2,19 +2,25 @@
 
 import { useEffect, useState } from 'react';
 import { getClassMaterialsAction } from '@/modules/classes/controller/class.action';
+import type { DocumentDTO } from '@/lib/types';
 
 export default function ClassMaterialsTab({ classId }: { classId: number }) {
-  const [materials, setMaterials] = useState<any[]>([]);
+  const [materials, setMaterials] = useState<DocumentDTO[]>([]);
   const [isLoadingMaterials, setIsLoadingMaterials] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadMaterials() {
-      setIsLoadingMaterials(true);
       const res = await getClassMaterialsAction(classId);
-      if (res.success) setMaterials(res.data);
-      setIsLoadingMaterials(false);
+      if (!cancelled) {
+        if (res.success) setMaterials(res.data as DocumentDTO[]);
+        setIsLoadingMaterials(false);
+      }
     }
     loadMaterials();
+    return () => {
+      cancelled = true;
+    };
   }, [classId]);
 
   return (

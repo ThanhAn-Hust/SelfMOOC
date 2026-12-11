@@ -3,39 +3,51 @@
 import { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSubmissionDetailAction, saveGradeAction } from '@/modules/assignments/controller/grading.action';
+import { useToast } from '@/app/components/ui/ToastProvider';
+import type { SubmissionAnswerDTO, SubmissionDTO } from '@/lib/types';
+
+interface SubmissionDetailData {
+  submission: SubmissionDTO;
+  answers: SubmissionAnswerDTO[];
+}
 
 export default function GradingDetailPage({ params }: { params: Promise<{ submissionId: string }> }) {
   const resolvedParams = use(params);
-  const submissionId = parseInt(resolvedParams.submissionId);
+  const submissionId = parseInt(resolvedParams.submissionId, 10);
   const router = useRouter();
+  const { toast } = useToast();
 
-  const [data, setData] = useState<any>(null);
-  const [manualGrades, setManualGrades] = useState<Record<number, { points: number, comment: string }>>({});
+  const [data, setData] = useState<SubmissionDetailData | null>(null);
+  const [manualGrades, setManualGrades] = useState<Record<number, { points: number; comment: string }>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadData() {
       const res = await getSubmissionDetailAction(submissionId);
-      if (res.success) setData(res.data);
+      if (!cancelled && res.success && res.data) {
+        setData(res.data as SubmissionDetailData);
+      }
     }
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [submissionId]);
 
-  const handleGradeChange = (qId: number, field: 'points' | 'comment', value: any) => {
-    setManualGrades(prev => ({
+  const handleGradeChange = (qId: number, field: 'points' | 'comment', value: number | string) => {
+    setManualGrades((prev) => ({
       ...prev,
-      [qId]: { ...prev[qId], [field]: value }
+      [qId]: { ...prev[qId], [field]: value },
     }));
   };
 
   const handleSaveGrade = async () => {
     setIsSubmitting(true);
     const res = await saveGradeAction(submissionId, manualGrades);
+    toast(res.message || (res.success ? 'Chấm bài thành công' : 'Lỗi chấm bài'), res.success ? 'success' : 'error');
     if (res.success) {
-      alert(res.message);
-      router.push('/grading'); 
-    } else {
-      alert(res.message);
+      router.push('/grading');
     }
     setIsSubmitting(false);
   };
@@ -66,7 +78,7 @@ export default function GradingDetailPage({ params }: { params: Promise<{ submis
 
       {/* Danh sách câu trả lời */}
       <div className="space-y-6 mb-8">
-        {data.answers.map((ans: any, idx: number) => (
+        {data.answers.map((ans: SubmissionAnswerDTO, idx: number) => (
           <div key={idx} className={`bg-white rounded-3xl p-6 border-2 shadow-sm ${ans.question_type === 'essay' ? 'border-amber-200 bg-amber-50/30' : 'border-gray-100 opacity-70'}`}>
             <div className="flex justify-between items-center mb-4">
               <span className="font-bold text-sky-600 text-lg">Câu {idx + 1} <span className="text-gray-400 text-sm font-medium">({ans.question_type})</span></span>

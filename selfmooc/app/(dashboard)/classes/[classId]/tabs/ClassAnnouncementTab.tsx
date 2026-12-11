@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { createAnnouncementAction, getAnnouncementsAction, deleteAnnouncementAction, updateAnnouncementAction } from '@/modules/announcements/controller/announcement.action';
+import { useToast } from '@/app/components/ui/ToastProvider';
+import type { AnnouncementDTO } from '@/lib/types';
 
 export default function ClassAnnouncementTab({ classId }: { classId: number }) {
-  const [announcements, setAnnouncements] = useState<any[]>([]);
+  const { toast } = useToast();
+  const [announcements, setAnnouncements] = useState<AnnouncementDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
@@ -12,14 +15,24 @@ export default function ClassAnnouncementTab({ classId }: { classId: number }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const loadAnnouncements = async () => {
+  const loadAnnouncements = useCallback(async () => {
     setIsLoading(true);
     const res = await getAnnouncementsAction(classId);
-    if (res.success) setAnnouncements(res.data);
+    if (res.success) setAnnouncements(res.data as AnnouncementDTO[]);
     setIsLoading(false);
-  };
+  }, [classId]);
 
-  useEffect(() => { loadAnnouncements(); }, [classId]);
+  useEffect(() => {
+    let cancelled = false;
+    getAnnouncementsAction(classId).then((res) => {
+      if (cancelled) return;
+      if (res.success) setAnnouncements(res.data as AnnouncementDTO[]);
+      setIsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [classId]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -57,17 +70,16 @@ export default function ClassAnnouncementTab({ classId }: { classId: number }) {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm('⚠️ Bạn có chắc chắn muốn xóa thông báo này?')) {
-      const res = await deleteAnnouncementAction(id);
-      if (res.success) {
-        setAnnouncements(prev => prev.filter(a => a._id !== id));
-      } else {
-        alert(res.message);
-      }
+    const res = await deleteAnnouncementAction(id);
+    if (res.success) {
+      setAnnouncements((prev) => prev.filter((a) => a._id !== id));
+      toast(res.message || 'Đã xóa thông báo', 'success');
+    } else {
+      toast(res.message || 'Lỗi khi xóa thông báo', 'error');
     }
   };
-  
-  const handleEditClick = (ann: any) => {
+
+  const handleEditClick = (ann: AnnouncementDTO) => {
     setEditingId(ann._id); 
     
     if (formRef.current) {
@@ -149,7 +161,7 @@ export default function ClassAnnouncementTab({ classId }: { classId: number }) {
                 <div className="w-14 h-14 bg-sky-50 rounded-2xl flex items-center justify-center text-2xl shrink-0 border border-sky-100">🔔</div>
                 <div className="flex-1">
                   <h3 className="text-xl font-bold text-gray-800 pr-20">{ann.title}</h3>
-                  <p className="text-sm font-bold text-gray-400 mb-3 flex items-center gap-2"><span>🕒</span> {formatDate(ann.created_at)}</p>
+                  <p className="text-sm font-bold text-gray-400 mb-3 flex items-center gap-2"><span>🕒</span> {ann.created_at ? formatDate(ann.created_at) : ''}</p>
                   <div className="text-gray-700 font-medium bg-gray-50 p-4 rounded-2xl border border-gray-100 whitespace-pre-wrap leading-relaxed">{ann.body}</div>
                   
                   {/* NÚT SỬA / XÓA (Hiện khi Hover) */}

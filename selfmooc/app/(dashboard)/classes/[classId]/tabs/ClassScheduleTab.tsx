@@ -1,39 +1,45 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { addClassScheduleAction, getClassScheduleAction, deleteClassScheduleAction, updateClassScheduleAction } from '@/modules/classes/controller/schedule.action';
+import { useToast } from '@/app/components/ui/ToastProvider';
+import type { ScheduleItemDTO } from '@/lib/types';
 
 export default function ClassScheduleTab({ classId }: { classId: number }) {
-  const [schedules, setSchedules] = useState<any[]>([]);
+  const { toast } = useToast();
+  const [schedules, setSchedules] = useState<ScheduleItemDTO[]>([]);
   const [isSubmittingSchedule, setIsSubmittingSchedule] = useState(false);
-  const [editingSchedule, setEditingSchedule] = useState<any>(null);
+  const [editingSchedule, setEditingSchedule] = useState<ScheduleItemDTO | null>(null);
 
-  const loadSchedule = async () => {
+  const loadSchedule = useCallback(async () => {
     const res = await getClassScheduleAction(classId);
-    if (res.success) setSchedules(res.data);
-  };
+    if (res.success) setSchedules(res.data as ScheduleItemDTO[]);
+  }, [classId]);
 
   useEffect(() => {
-    loadSchedule();
+    let cancelled = false;
+    getClassScheduleAction(classId).then((res) => {
+      if (!cancelled && res.success) setSchedules(res.data as ScheduleItemDTO[]);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [classId]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmittingSchedule(true);
-    const fd = new FormData(e.currentTarget);
-    let res;
-    if (editingSchedule) {
-      res = await updateClassScheduleAction(editingSchedule.schedule_id, fd);
-    } else {
-      res = await addClassScheduleAction(classId, fd);
-    }
-    
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const res = editingSchedule
+      ? await updateClassScheduleAction(editingSchedule.schedule_id, fd)
+      : await addClassScheduleAction(classId, fd);
+
+    toast(res.message, res.success ? 'success' : 'error');
     if (res.success) {
-      loadSchedule();
-      setEditingSchedule(null); 
-      (e.target as HTMLFormElement).reset();
-    } else {
-      alert(res.message);
+      await loadSchedule();
+      setEditingSchedule(null);
+      form.reset();
     }
     setIsSubmittingSchedule(false);
   };
@@ -104,7 +110,7 @@ export default function ClassScheduleTab({ classId }: { classId: number }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {schedules.map((sch) => {
               const days = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
-              const formatTimeSafely = (timeStr: any) => {
+              const formatTimeSafely = (timeStr: string | null | undefined) => {
                 if (!timeStr) return '--:--';
                 if (typeof timeStr === 'string') return timeStr.substring(0, 5);
                 return String(timeStr);
@@ -127,12 +133,18 @@ export default function ClassScheduleTab({ classId }: { classId: number }) {
                   
                   <div className="flex gap-2">
                     <button onClick={() => setEditingSchedule(sch)} className="w-10 h-10 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center hover:bg-sky-100 hover:text-sky-600 transition-colors font-bold" title="Sửa">✏️</button>
-                    <button onClick={async () => {
-                      if (confirm('Xóa lịch học này?')) {
-                        await deleteClassScheduleAction(sch.schedule_id);
-                        loadSchedule();
-                      }
-                    }} className="w-10 h-10 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center hover:bg-rose-100 hover:text-rose-600 transition-colors font-bold" title="Xóa buổi học">✕</button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await deleteClassScheduleAction(sch.schedule_id);
+                        toast(res.message, res.success ? 'success' : 'error');
+                        if (res.success) await loadSchedule();
+                      }}
+                      className="w-10 h-10 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center hover:bg-rose-100 hover:text-rose-600 transition-colors font-bold"
+                      title="Xóa buổi học"
+                    >
+                      ✕
+                    </button>
                   </div>
                 </div>
               );
