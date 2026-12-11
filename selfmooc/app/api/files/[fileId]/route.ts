@@ -20,17 +20,18 @@ export async function GET(
 ) {
   try {
     const { fileId: fileIdString } = await context.params;
-    if (!fileIdString || !ObjectId.isValid(fileIdString)) {
-      return new NextResponse('ID File không hợp lệ', { status: 400 });
-    }
-
     const expParam = request.nextUrl.searchParams.get('exp');
     const sigParam = request.nextUrl.searchParams.get('sig');
-    const hasValidSignature = verifyFileAccessSignature(fileIdString, expParam, sigParam);
+    const hasValidSignature =
+      Boolean(fileIdString) && verifyFileAccessSignature(fileIdString, expParam, sigParam);
 
     const user = await getSessionUser();
     if (!user && !hasValidSignature) {
       return new NextResponse('Unauthorized', { status: 401 });
+    }
+
+    if (!fileIdString || !ObjectId.isValid(fileIdString)) {
+      return new NextResponse('ID File không hợp lệ', { status: 400 });
     }
 
     const db = await getMongoDb();
