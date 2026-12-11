@@ -1,8 +1,7 @@
 import { getCourseDocumentsDB, createCourseDocumentDB, deleteDocumentDB } from '../models/document.model';
-import { ObjectId, GridFSBucket } from 'mongodb'; // 🎯 Thêm GridFSBucket
-import { getMongoDb } from '@/lib/db'; 
-import { Readable } from 'stream'; // 🎯 Thêm Stream để đọc nhị phân
-import { file } from 'zod/v4/mini';
+import { ObjectId, GridFSBucket } from 'mongodb';
+import { getMongoDb } from '@/lib/db';
+import { Readable } from 'stream';
 
 export async function getCourseDocumentsService(courseId: number) {
   // 1. Lấy danh sách tài liệu từ Postgres
@@ -55,6 +54,7 @@ export async function uploadFileToMongoGridFS(fileBuffer: Buffer, fileName: stri
 
 export async function createCourseDocumentService(teacherId: number, data: any) {
   const newMongoId = new ObjectId();
+  let createdPgDocId: number | null = null;
 
   try {
     const newPgDocument = await createCourseDocumentDB({
@@ -66,24 +66,37 @@ export async function createCourseDocumentService(teacherId: number, data: any) 
       chapter: data.chapter,
       file_ext: data.file_ext,
       file_size_kb: data.file_size_kb,
-      mongo_id: newMongoId.toString() 
+      mongo_id: newMongoId.toString(),
     });
+    createdPgDocId = newPgDocument.document_id;
 
     const mongoDb = await getMongoDb();
     await mongoDb.collection('document_content').insertOne({
       _id: newMongoId,
-      pg_document_id: newPgDocument.document_id, 
+      pg_document_id: newPgDocument.document_id,
       title: data.title,
-      // 🎯 Lưu link chứa ID của file. Lúc nào cần xem, gọi API này là file tự trào ra!
-      storage_url: `/api/files/${data.gridfs_file_id}`, 
+      storage_url: `/api/files/${data.gridfs_file_id}`,
       cdn_url: data.cdn_url || '',
       processing_status: 'done',
       created_at: new Date(),
-      updated_at: new Date()
+      updated_at: new Date(),
     });
 
     return newPgDocument;
-  } catch (error: any) {
+  } catch (error) {
+    if (createdPgDocId !== null) {
+      await deleteDocumentDB(createdPgDocId, teacherId).catch(() => {});
+    }
+    if (data.gridfs_file_id && ObjectId.isValid(data.gridfs_file_id)) {
+      try {
+        const mongoDb = await getMongoDb();
+        const bucket = new GridFSBucket(mongoDb, { bucketName: 'course_files' });
+        await bucket.delete(new ObjectId(data.gridfs_file_id));
+      } catch {
+        // Best-effort GridFS cleanup
+      }
+    }
+    console.error('Lỗi đồng bộ tài liệu Postgres/MongoDB:', error);
     throw new Error('Lỗi hệ thống khi đồng bộ tài liệu giữa Postgres và MongoDB');
   }
 }

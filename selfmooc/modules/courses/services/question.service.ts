@@ -39,36 +39,45 @@ export async function getCourseQuestionsService(courseId: number) {
 // 2. Tạo câu hỏi mới
 export async function createQuestionService(teacherId: number, data: any, imageFile: File | null) {
   const newMongoId = new ObjectId();
-  try {
-    // Lưu Postgres (Giữ nguyên)
-    const newPgQuestion = await createQuestionDB({ ...data, created_by: teacherId, mongo_id: newMongoId.toString() });
+  let createdPgQuestionId: number | null = null;
+  let uploadedGridFsId: string | null = null;
 
-    // 🎯 XỬ LÝ ẢNH (MỚI)
-    let mediaArray = [];
+  try {
+    const newPgQuestion = await createQuestionDB({
+      ...data,
+      created_by: teacherId,
+      mongo_id: newMongoId.toString(),
+    });
+    createdPgQuestionId = newPgQuestion.question_id;
+
+    const mediaArray = [];
     if (imageFile && imageFile.size > 0) {
       const buffer = Buffer.from(await imageFile.arrayBuffer());
-      const gridFsId = await uploadFileToMongoGridFS(buffer, `q-${Date.now()}`, imageFile.type);
+      uploadedGridFsId = await uploadFileToMongoGridFS(
+        buffer,
+        `q-${Date.now()}`,
+        imageFile.type
+      );
       mediaArray.push({
         type: 'image',
-        url: `/api/files/${gridFsId}` // Link này để Frontend page.tsx của bạn hiển thị
+        file_id: uploadedGridFsId,
+        url: `/api/files/${uploadedGridFsId}`,
       });
     }
 
-    // Lưu MongoDB
     const db = await getMongoDb();
-    const contentToInsert: any = {
+    const contentToInsert: Record<string, unknown> = {
       _id: newMongoId,
-      pg_question_id: new Int32(newPgQuestion.question_id), // 👈 bọc Int32
+      pg_question_id: new Int32(newPgQuestion.question_id),
       question_type: data.question_type,
       text: data.text,
       created_at: new Date(),
-      updated_at: new Date()
+      updated_at: new Date(),
     };
     if (mediaArray.length > 0) {
-        contentToInsert.media = mediaArray;
+      contentToInsert.media = mediaArray;
     }
 
-    // 2. Tùy loại câu hỏi mà nhét thêm dữ liệu đặc thù (Không nhét null bừa bãi)
     if (data.question_type === 'multiple_choice') {
       contentToInsert.options = data.options;
     } else if (data.question_type === 'true_false') {
@@ -77,13 +86,23 @@ export async function createQuestionService(teacherId: number, data: any, imageF
       contentToInsert.sample_answer = data.sample_answer;
     }
 
-    // 3. Thực hiện Insert
     await db.collection('question_content').insertOne(contentToInsert);
 
     return JSON.parse(JSON.stringify(newPgQuestion));
   } catch (error: any) {
-    console.error("📋 errInfo:", JSON.stringify(error?.errInfo, null, 2)); // 👈 THÊM DÒNG NÀY
-    console.error("🔥 CHI TIẾT LỖI TỪ DATABASE:", error);
+    if (createdPgQuestionId !== null) {
+      await deleteQuestionDB(createdPgQuestionId, teacherId).catch(() => {});
+    }
+    if (uploadedGridFsId && ObjectId.isValid(uploadedGridFsId)) {
+      try {
+        const db = await getMongoDb();
+        const bucket = new GridFSBucket(db, { bucketName: 'course_files' });
+        await bucket.delete(new ObjectId(uploadedGridFsId));
+      } catch {
+        // Best-effort GridFS cleanup
+      }
+    }
+    console.error('Lỗi tạo câu hỏi:', error);
     throw new Error(error.message);
   }
 }

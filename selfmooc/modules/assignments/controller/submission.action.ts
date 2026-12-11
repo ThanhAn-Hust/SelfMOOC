@@ -5,6 +5,7 @@ import { requireAuth, AuthError } from '@/lib/auth';
 import { isStudentEnrolledInClass } from '@/lib/access';
 import { getMongoDb, pgPool } from '@/lib/db';
 import { submitAssignmentDB } from '../models/submission.model';
+import { autoGradeSubmission, type GradingQuestionInput } from '../services/grading.service';
 
 export async function submitAssignmentAction(
   assignmentId: number,
@@ -61,83 +62,29 @@ export async function submitAssignmentAction(
       .find({ _id: { $in: mongoIds } })
       .toArray();
 
-    let totalScore = 0;
-    let maxScore = 0;
-    let needsManualGrading = false;
-    let correctCount = 0;
-    const totalQuestions = pgQuestions.length;
-    const formattedAnswers = [];
-
+    const gradingInputs: GradingQuestionInput[] = [];
     for (const pgQ of pgQuestions) {
       const qContent = mongoQuestions.find((m) => m._id.toString() === pgQ.mongo_id);
       if (!qContent) continue;
-
-      const studentAns = studentAnswers[pgQ.question_id];
-      const points = parseFloat(pgQ.points);
-      maxScore += points;
-
-      let isCorrect = false;
-      let pointsEarned = 0;
-
-      if (pgQ.question_type === 'multiple_choice') {
-        const correctIndex = Array.isArray(qContent.options)
-          ? qContent.options.findIndex((opt: { is_correct?: boolean }) => opt.is_correct)
-          : -1;
-        if (studentAns === correctIndex) {
-          isCorrect = true;
-          pointsEarned = points;
-          correctCount++;
-        }
-        formattedAnswers.push({
-          pg_question_id: pgQ.question_id,
-          question_type: 'multiple_choice',
-          selected_index: studentAns,
-          is_correct: isCorrect,
-          points_earned: pointsEarned,
-          points_max: points,
-          auto_graded: true,
-        });
-      } else if (pgQ.question_type === 'true_false') {
-        if (studentAns === qContent.correct_answer) {
-          isCorrect = true;
-          pointsEarned = points;
-          correctCount++;
-        }
-        formattedAnswers.push({
-          pg_question_id: pgQ.question_id,
-          question_type: 'true_false',
-          bool_answer: studentAns,
-          is_correct: isCorrect,
-          points_earned: pointsEarned,
-          points_max: points,
-          auto_graded: true,
-        });
-      } else if (pgQ.question_type === 'essay') {
-        needsManualGrading = true;
-        formattedAnswers.push({
-          pg_question_id: pgQ.question_id,
-          question_type: 'essay',
-          text_answer: studentAns,
-          is_correct: false,
-          points_earned: 0,
-          points_max: points,
-          auto_graded: false,
-        });
-      }
-      totalScore += pointsEarned;
+      gradingInputs.push({
+        question_id: pgQ.question_id,
+        question_type: pgQ.question_type,
+        points: parseFloat(pgQ.points),
+        options: qContent.options,
+        correct_answer: qContent.correct_answer,
+      });
     }
 
-    const grade = maxScore > 0 ? (totalScore / maxScore) * 10 : 0;
-    const status = needsManualGrading ? 'submitted' : 'graded';
+    const graded = autoGradeSubmission(gradingInputs, studentAnswers);
 
     await submitAssignmentDB({
       assignment_id: assignmentId,
       student_id: user.id,
-      answers: formattedAnswers,
-      score: totalScore,
-      max_score: maxScore,
-      grade,
-      status,
+      answers: graded.formattedAnswers,
+      score: graded.totalScore,
+      max_score: graded.maxScore,
+      grade: graded.grade,
+      status: graded.status,
       total_time_sec: timeSpentSec,
     });
 
@@ -145,9 +92,9 @@ export async function submitAssignmentAction(
       success: true,
       message: '🎉 Nộp bài thành công!',
       data: {
-        correctCount,
-        totalQuestions,
-        needsManualGrading,
+        correctCount: graded.correctCount,
+        totalQuestions: graded.totalQuestions,
+        needsManualGrading: graded.needsManualGrading,
       },
     };
   } catch (error) {
