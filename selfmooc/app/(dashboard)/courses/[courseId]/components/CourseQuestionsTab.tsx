@@ -2,6 +2,8 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { Search } from 'lucide-react';
+import { matchesVietnamese } from '@/lib/search';
 import { deleteQuestionAction } from '@/modules/courses/controller/question.action';
 import { ConfirmDialog } from '@/app/components/ui/ConfirmDialog';
 import { useToast } from '@/app/components/ui/ToastProvider';
@@ -24,6 +26,11 @@ export function CourseQuestionsTab({
   const { toast } = useToast();
   const [confirmQId, setConfirmQId] = useState<number | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredQuestions = questions.filter((q) =>
+    matchesVietnamese(q.content?.text, searchQuery)
+  );
 
   const handleConfirmDelete = async () => {
     if (confirmQId === null) return;
@@ -59,7 +66,20 @@ export function CourseQuestionsTab({
             </div>
           ) : (
             <div className="space-y-4">
-              {questions.map((q, idx) => (
+              <div className="relative">
+                <Search
+                  className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm câu hỏi (không cần dấu)..."
+                  className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)]"
+                />
+              </div>
+              {filteredQuestions.map((q, idx) => (
                 <div
                   key={q.question_id}
                   className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-gray-100 hover:border-purple-300 transition-colors"

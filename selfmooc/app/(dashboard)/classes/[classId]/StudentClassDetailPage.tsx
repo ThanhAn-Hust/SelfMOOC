@@ -62,7 +62,7 @@ export default function StudentClassDetailPage({ classId }: { classId: number })
         <span>⬅</span> Quay lại
       </button>
 
-      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-3xl sm:rounded-[3rem] shadow-xl p-5 sm:p-8 mb-6 sm:mb-8 text-white flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-[var(--radius-lg)] shadow-sm p-5 sm:p-8 mb-6 sm:mb-8 text-white flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
         <div className="w-16 h-16 sm:w-24 sm:h-24 bg-white/20 rounded-full flex items-center justify-center text-3xl sm:text-5xl shadow-inner backdrop-blur-xs shrink-0">
           🏫
         </div>

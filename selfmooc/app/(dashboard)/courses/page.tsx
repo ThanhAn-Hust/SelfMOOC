@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState, useCallback } from 'react';
-import { BookOpen, Eye, EyeOff, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, FolderOpen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { matchesVietnamese } from '@/lib/search';
 import {
   getMyCoursesAction,
   createCourseAction,
@@ -28,6 +29,7 @@ export default function TeacherCoursesPage() {
   } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const loadCourses = useCallback(async () => {
     const res = await getMyCoursesAction();
@@ -99,6 +101,10 @@ export default function TeacherCoursesPage() {
     }
   };
 
+  const filteredCourses = courses.filter(
+    (c) => matchesVietnamese(c.name, searchQuery) || matchesVietnamese(c.code, searchQuery)
+  );
+
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -114,12 +120,28 @@ export default function TeacherCoursesPage() {
         <button
           type="button"
           onClick={openCreateModal}
-          className="min-h-[42px] px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0"
+          className="min-h-[44px] px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0"
         >
           <Plus className="w-4 h-4" strokeWidth={1.75} />
           <span>Tạo môn mới</span>
         </button>
       </div>
+
+      {courses.length > 0 && (
+        <div className="relative max-w-sm">
+          <Search
+            className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            strokeWidth={1.75}
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm môn học hoặc mã môn..."
+            className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)]"
+          />
+        </div>
+      )}
 
       {isLoading ? (
         <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-12 text-center text-sm text-[var(--ink-muted)]">
@@ -137,7 +159,7 @@ export default function TeacherCoursesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {courses.map((course) => (
+          {filteredCourses.map((course) => (
             <article
               key={course.course_id}
               className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] transition-colors duration-150 ease-out flex flex-col justify-between overflow-hidden"

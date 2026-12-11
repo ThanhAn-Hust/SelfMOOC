@@ -19,7 +19,7 @@ export function ExamQuestionCard({
   return (
     <div
       id={`question-${question.question_id}`}
-      className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] scroll-mt-24"
+      className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] scroll-mt-36"
     >
       <div className="flex justify-between items-center mb-4 pb-3 border-b border-[var(--border-subtle)] gap-2">
         <h2 className="text-[15px] font-semibold text-[var(--ink-primary)]">

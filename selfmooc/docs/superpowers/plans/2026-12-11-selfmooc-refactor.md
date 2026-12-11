@@ -13,7 +13,7 @@
 - **No silent auth bypass:** `jwtVerify()` with a non-empty `process.env.JWT_SECRET` MUST be the only way to read session identity. Zero `token.split('.')[1]` base64 decoding anywhere in the repo.
 - **Role + Ownership isolation:** Every query touching `notification`, `chat`, `submission`, `grade`, `class`, `course`, `document`, `question`, or `file` MUST verify both `user.id` AND `user.role` (and ownership/enrollment/parent-child relation) because `teacher`, `student`, and `parent` share overlapping numeric IDs (`1, 2, 3...`).
 - **Strict Lint & Types:** `npx tsc --noEmit` MUST exit `0`; `npm run lint` MUST exit `0` with `0 errors` and `0 warnings` after re-enabling strict ESLint rules.
-- **Responsive UI Standard:** Every page MUST pass `document.documentElement.scrollWidth <= window.innerWidth` at viewports `375×812` (mobile), `768×1024` (tablet), and `1280×800` (desktop), with touch targets ≥ `40px`, no clipped tables, no off-screen dropdowns/modals, and zero inline `style={{...}}` layout hacks.
+- **Responsive UI Standard:** Every page MUST pass `document.documentElement.scrollWidth <= window.innerWidth` at viewports `375×812` (mobile), `768×1024` (tablet), and `1280×800` (desktop), with touch targets ≥ `44px`, no clipped tables, no off-screen dropdowns/modals, and zero inline `style={{...}}` layout hacks.
 - **No `window.alert()` / `window.confirm()`:** All notifications and destructive confirmations MUST use shared `ToastProvider` and `ConfirmDialog`.
 - **Clean Repo:** No 0-byte placeholder files, no mid-file `import` statements, no leftover debug `console.log`, and no fake/tautological test assertions.
 
@@ -1090,7 +1090,7 @@ Expected: PASS.
   - **90 / 8 / 2 Color Discipline:** 90% neutral canvas/surface/ink, 8% `--brand-primary`, 2% `--brand-accent` & semantic states. Ban rainbow per-tab/per-card color themes and purple-to-blue gradients; distinguish 3 roles solely via a compact Sidebar role pill and role-specific navigation.
   - **Surfaces & Borders:** Strictly use `--radius-sm` / `--radius-md` / `--radius-lg` (ban `rounded-3xl`, `rounded-[2rem]`, `rounded-[3rem]`). Use `1px solid var(--border-subtle)` borders instead of heavy shadows (ban `border-4`, `border-b-8`, fake 3D `shadow-[0_6px_0_...]`, and nested card-in-card — separate sub-items with `divide-y` or `--bg-subtle`).
   - **Icons & Motion:** Install `lucide-react` (`strokeWidth={1.75}`, sizes `16px` inline, `18–20px` nav, `28–32px` empty state). Ban all UI emojis (`🚀`, `📚`, `🔔`, `🏠`, `🚪`, etc.), ban `transition-all`, `animate-bounce`, `animate-ping`, and login background blobs; allow only `150ms ease-out` transitions on `color`, `background-color`, `border-color`, `opacity`, and `transform`.
-  - **Layout & Focus Exam Mode:** Apply `max-w-6xl` for dashboards/lists/schedule, `max-w-3xl` for forms/profile/grading, and `max-w-4xl` for a distraction-free Exam Mode with a minimal sticky top bar (title, timer, submit) detached from the dashboard Sidebar/Header. Standardize Page Header (title + 1-sentence subtitle left, max 1 primary action right, stacking cleanly on mobile), touch targets `>= 40px`, and responsive tables/chat/schedule layouts.
+  - **Layout & Focus Exam Mode:** Apply `max-w-6xl` for dashboards/lists/schedule, `max-w-3xl` for forms/profile/grading, and `max-w-4xl` for a distraction-free Exam Mode with a minimal sticky top bar (title, timer, submit) detached from the dashboard Sidebar/Header. Standardize Page Header (title + 1-sentence subtitle left, max 1 primary action right, stacking cleanly on mobile), touch targets `>= 44px`, and responsive tables/chat/schedule layouts.
   - Apply across `app/login/page.tsx`, `Sidebar.tsx`, `Header.tsx`, dashboards, `schedule/page.tsx`, `courses/page.tsx`, and `assignments/[assignmentId]/page.tsx`.
 
 - [ ] **Step 4: Verify Design System, Build, Sloplint & Responsive Matrix**
@@ -1100,8 +1100,44 @@ Expected: PASS.
 
 ---
 
+### Task 15: Automated CI Guardrails, Vietnamese Search/WebKit Craft & KKPF-Style Handoff (`agent.md`)
+
+**Files:**
+- Create: `scripts/ci/check-guardrails.mjs`
+- Create: `lib/search.ts`
+- Create: `tests/unit/search.test.ts`
+- Modify: `playwright.config.ts`
+- Modify: `../.github/workflows/ci-cd.yml`
+- Modify: `app/(dashboard)/assignments/[assignmentId]/components/ExamQuestionCard.tsx`
+- Modify: `agent.md`
+
+- [ ] **Step 1: Add automated static guardrail script (`scripts/ci/check-guardrails.mjs`) & wire into CI**
+  - Enforce before `npm run lint` in `../.github/workflows/ci-cd.yml`:
+    - Every `app/**/page.tsx` file is `<= 400` lines (prevents monolithic page bloat).
+    - Zero occurrences of `token.split`, `window.alert(`, `window.confirm(`, `dangerouslySetInnerHTML`, `eval(`, `rounded-[3rem]`, `border-b-8`.
+    - Zero raw UI emoji icons inside `app/components/layout/`.
+
+- [ ] **Step 2: Vietnamese accent-insensitive search (`lib/search.ts`) & exam anchor craft**
+  - Implement `normalizeVietnamese(text: string): string` using NFD diacritic stripping + `đ/Đ → d` replacement, and cover it with `tests/unit/search.test.ts` (e.g., `"toan"` matches `"Toán học"`, `"duong"` matches `"Đường"`).
+  - Apply `normalizeVietnamese` across class, course, student, and question-bank search/filter inputs.
+  - Add `scroll-margin-top` to exam question anchors in `ExamQuestionCard.tsx` so jumping to a question from the navigator never hides its header behind the sticky exam top bar.
+
+- [ ] **Step 3: Isolate E2E environment, add WebKit iOS checks & file magic-byte verification**
+  - Configure `playwright.config.ts` and CI to load an isolated `.env.test` / explicit test environment so running `npm run test:e2e` never reads `.env.local` or mutates live Neon/MongoDB Atlas data.
+  - Add a Playwright WebKit project targeting mobile iOS viewport/keyboard behavior on Chat (`chats/[contactId]`) and Exam essay input.
+  - Assert real file magic bytes (`%PDF-`, `\x89PNG`) and `Content-Type` on `/api/files/[fileId]` responses in E2E/integration tests so misconfigured routes can never return HTML disguised as a downloadable file.
+
+- [ ] **Step 4: Rewrite `agent.md` in concise KKPF handoff format**
+  - Replace the bloated generic `agent.md` with a crisp operational handoff document containing:
+    1. **Architecture & File Map** (routes, modules, dual-DB ownership, storage & socket boundaries).
+    2. **Common Workflows** (adding a module, server action, DB migration, or UI screen).
+    3. **Fragile Invariants & Protecting Tests** (JWT signature verification, cross-role ID isolation, scroll-lock boundary between Dashboard and Focus Exam/Public pages, server exam timer, iOS chat viewport).
+    4. **Copy-Paste CI Verification Commands** (`check-guardrails.mjs`, `lint`, `tsc --noEmit`, `test:unit`, `build`, `test:e2e`).
+
+---
+
 ## Self-Review Summary
 
-- **Spec coverage:** Security/Auth (Tasks 1–3), DB & Cross-role bugs (Tasks 4–5), Type/ESLint strictness (Task 6), Shared UI + full Responsive UI across mobile/tablet/desktop (Tasks 7–9), Real unit + E2E + responsive matrix tests & CI (Task 10), OWASP & Rate Limiting/Audit (Task 11), Server-enforced Exam Integrity (Task 12), Upload/Storage/Indexes/Pagination (Task 13), and "Paper & Chalkboard" Design System & Anti-Slop UI Redesign (Task 14).
+- **Spec coverage:** Security/Auth (Tasks 1–3), DB & Cross-role bugs (Tasks 4–5), Type/ESLint strictness (Task 6), Shared UI + full Responsive UI across mobile/tablet/desktop (Tasks 7–9), Real unit + E2E + responsive matrix tests & CI (Task 10), OWASP & Rate Limiting/Audit (Task 11), Server-enforced Exam Integrity (Task 12), Upload/Storage/Indexes/Pagination (Task 13), "Paper & Chalkboard" Design System & Anti-Slop UI Redesign (Task 14), and Automated CI Guardrails, Vietnamese Search/WebKit Craft & KKPF-Style Handoff (Task 15).
 - **Zero placeholders:** Every task specifies exact files, exported interfaces, concrete code/fixes, and exact verification commands.
 - **Type consistency:** `AuthUser`, `UserRole`, `ActionResult<T>`, `ok`/`fail`, `getSessionUser`/`requireAuth`, `isOwnMessage`, `autoGradeSubmission`, and `useToast` signatures match consistently across all tasks.

@@ -44,7 +44,7 @@ export default function StudentClassesPage() {
       </div>
 
       {classes.length === 0 ? (
-        <div className="bg-white rounded-[3rem] p-20 text-center border-4 border-dashed border-gray-200 shadow-inner">
+        <div className="bg-white rounded-[var(--radius-lg)] p-12 text-center border border-dashed border-[var(--border-strong)]">
           <span className="text-8xl mb-6 block">🏝️</span>
           <h3 className="text-2xl font-black text-gray-400">Bạn chưa tham gia lớp nào!</h3>
           <p className="text-gray-400 mt-2 font-bold">Hãy đợi Thầy/Cô thêm bạn vào lớp nhé.</p>
@@ -52,7 +52,7 @@ export default function StudentClassesPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {classes.map((cls) => (
-            <div key={cls.class_id} className="group bg-white rounded-[3rem] p-8 shadow-xl border-4 border-sky-100 hover:border-blue-400 hover:-translate-y-2 transition-all duration-300 relative overflow-hidden">
+            <div key={cls.class_id} className="group bg-white rounded-[var(--radius-lg)] p-6 border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] transition-colors relative overflow-hidden">
               <div className="absolute top-0 right-0 bg-gradient-to-l from-blue-500 to-sky-400 text-white px-6 py-2 rounded-bl-[2rem] font-black text-xs shadow-md">
                 {cls.academic_year}
               </div>

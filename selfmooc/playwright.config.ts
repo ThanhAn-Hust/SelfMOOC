@@ -1,8 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+const testEnv = {
+  DATABASE_URL: process.env.DATABASE_URL || 'postgres://test:test@127.0.0.1:5432/selfmooc_test',
+  MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/selfmooc_test',
+  JWT_SECRET: process.env.JWT_SECRET || 'ci-test-secret-key-1234567890',
+};
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
@@ -40,12 +43,20 @@ export default defineConfig({
         hasTouch: true,
       },
     },
+    {
+      name: 'mobile-ios-webkit',
+      use: {
+        ...devices['iPhone 13'],
+        viewport: { width: 390, height: 844 },
+      },
+    },
   ],
 
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120000,
+    env: testEnv,
   },
 });

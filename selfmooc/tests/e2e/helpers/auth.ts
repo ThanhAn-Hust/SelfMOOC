@@ -1,21 +1,8 @@
-import fs from 'fs';
-import path from 'path';
 import { SignJWT } from 'jose';
 import type { BrowserContext } from '@playwright/test';
 
-function resolveJwtSecret(): string {
-  if (process.env.JWT_SECRET) {
-    return process.env.JWT_SECRET;
-  }
-  const envLocalPath = path.resolve(process.cwd(), '.env.local');
-  if (fs.existsSync(envLocalPath)) {
-    const content = fs.readFileSync(envLocalPath, 'utf-8');
-    const match = content.match(/^JWT_SECRET\s*=\s*(.+)$/m);
-    if (match && match[1]) {
-      return match[1].trim().replace(/^["']|["']$/g, '');
-    }
-  }
-  return 'ci-test-secret-key-1234567890';
+export function resolveTestJwtSecret(): string {
+  return process.env.JWT_SECRET || 'ci-test-secret-key-1234567890';
 }
 
 export async function injectSessionCookie(
@@ -23,7 +10,7 @@ export async function injectSessionCookie(
   user: { id: number; email: string; name: string; role: 'student' | 'teacher' | 'parent' },
   baseURL = 'http://localhost:3000'
 ) {
-  const secret = new TextEncoder().encode(resolveJwtSecret());
+  const secret = new TextEncoder().encode(resolveTestJwtSecret());
   const token = await new SignJWT(user)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
