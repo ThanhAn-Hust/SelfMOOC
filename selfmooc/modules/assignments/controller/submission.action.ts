@@ -3,6 +3,7 @@
 import { ObjectId } from 'mongodb';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { isStudentEnrolledInClass } from '@/lib/access';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { getMongoDb, pgPool } from '@/lib/db';
 import { submitAssignmentDB } from '../models/submission.model';
 import { autoGradeSubmission, type GradingQuestionInput } from '../services/grading.service';
@@ -14,6 +15,11 @@ export async function submitAssignmentAction(
 ) {
   try {
     const user = await requireAuth(['student']);
+
+    const rate = await checkRateLimit(`submit:${user.id}:${assignmentId}`, 5, 60_000);
+    if (!rate.allowed) {
+      return { success: false, message: 'Bạn nộp bài quá nhanh. Vui lòng thử lại sau.' };
+    }
 
     const assRes = await pgPool.query(
       'SELECT class_id, due_date, max_attempts FROM assignment WHERE assignment_id = $1',

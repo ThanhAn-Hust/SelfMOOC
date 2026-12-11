@@ -18,6 +18,7 @@ export async function signToken(payload: AuthUser): Promise<string> {
     name: payload.name,
     role: payload.role,
     avatar_url: payload.avatar_url ?? null,
+    token_version: payload.token_version ?? 0,
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -43,6 +44,7 @@ export async function verifyToken(token: string): Promise<AuthUser | null> {
       name: payload.name,
       role: payload.role,
       avatar_url: typeof payload.avatar_url === 'string' ? payload.avatar_url : null,
+      token_version: typeof payload.token_version === 'number' ? payload.token_version : 0,
     };
   } catch {
     return null;

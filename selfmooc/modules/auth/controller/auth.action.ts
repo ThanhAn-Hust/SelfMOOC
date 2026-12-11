@@ -1,72 +1,61 @@
 'use server';
-import { cookies } from 'next/headers'; // Import thư viện quản lý Cookie của Next.js
-import { authenticateUser } from '../services/auth.service';
-import { loginSchema } from '../models/auth.model';
-import { signToken } from '../utils/auth.util'; // Import hàm tạo token vừa viết
-import { registerUser } from '../services/auth.service';
-import { registerSchema } from '../models/auth.model';
+
+import { cookies, headers } from 'next/headers';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { verifyTurnstileToken } from '@/lib/turnstile';
+import { recordAuditEvent } from '@/lib/audit';
+import { authenticateUser, registerUser } from '../services/auth.service';
+import { loginSchema, registerSchema } from '../models/auth.model';
+import { signToken } from '../utils/auth.util';
+
+async function getClientIp(): Promise<string> {
+  const headerList = await headers();
+  const forwarded = headerList.get('x-forwarded-for');
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return headerList.get('x-real-ip') || 'unknown';
+}
+
 export async function loginAction(formData: unknown) {
   try {
-    // 1. KIỂM TRA TẠI CỬA (Zod Validation)
-    const validatedFields = loginSchema.safeParse(formData);
-
-    // Nếu dữ liệu rác/sai định dạng -> Đá ra ngay, không gọi DB
-    if (!validatedFields.success) {
-      // Lấy lỗi đầu tiên để báo cho người dùng
-      const errorMessage = validatedFields.error.issues[0].message;
-      return { success: false, message: errorMessage };
+    const ip = await getClientIp();
+    const rate = await checkRateLimit(`login:${ip}`, 5, 60_000);
+    if (!rate.allowed) {
+      return {
+        success: false,
+        message: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau 1 phút.',
+      };
     }
 
-    // 2. Dữ liệu đã sạch 100%, lấy ra xài
-    const cleanData = validatedFields.data;
+    const turnstileToken =
+      typeof formData === 'object' && formData !== null && 'turnstileToken' in formData
+        ? String((formData as { turnstileToken?: unknown }).turnstileToken ?? '')
+        : undefined;
+    if (!(await verifyTurnstileToken(turnstileToken, ip))) {
+      return { success: false, message: 'Xác minh bảo mật không hợp lệ.' };
+    }
 
-    // 3. GỌI DATABASE (Service)
+    const validatedFields = loginSchema.safeParse(formData);
+    if (!validatedFields.success) {
+      return { success: false, message: validatedFields.error.issues[0].message };
+    }
+
+    const cleanData = validatedFields.data;
     const user = await authenticateUser(cleanData);
 
     if (!user) {
+      await recordAuditEvent({
+        action: 'login_failed',
+        actorRole: cleanData.role,
+        metadata: {
+          ip,
+          identifier:
+            cleanData.role === 'student' ? cleanData.student_code : cleanData.email,
+        },
+      });
       return { success: false, message: 'Email hoặc mật khẩu không chính xác' };
     }
-    // 4. TẠO JWT VÀ LƯU VÀO COOKIES
+
     const token = await signToken(user);
-    const cookieStore = await cookies();
-    cookieStore.set('session', token, {
-      httpOnly: true, // Bảo mật: Trình duyệt (JS) không thể đọc được cookie này
-      secure: process.env.NODE_ENV === 'production', // Chỉ gửi qua HTTPS trên production
-      sameSite: 'lax', // Bảo vệ khỏi lỗi CSRF
-      maxAge: 7 * 24 * 60 * 60, // Sống trong 7 ngày (tính bằng giây)
-      path: '/', // Cookie có hiệu lực trên toàn website
-    });
-
-    return { 
-      success: true, 
-      message: 'Đăng nhập thành công!', 
-      data: user 
-    };
-
-  } catch (error) {
-    console.error('Lỗi Server Action Login:', error);
-    return { success: false, message: 'Lỗi hệ thống, vui lòng thử lại sau.' };
-  }
-}
-
-export async function registerAction(formData: unknown) {
-  try {
-    // 1. Kiểm tra tại cửa bằng Zod
-    const validatedFields = registerSchema.safeParse(formData);
-
-    if (!validatedFields.success) {
-      const errorMessage = validatedFields.error.issues[0].message;
-      return { success: false, message: errorMessage };
-    }
-
-    const cleanData = validatedFields.data;
-
-    // 2. Gọi DB để tạo tài khoản
-    const newUser = await registerUser(cleanData);
-
-    // 3. Tự động đăng nhập luôn sau khi đăng ký thành công
-    const token = await signToken(newUser);
-    
     const cookieStore = await cookies();
     cookieStore.set('session', token, {
       httpOnly: true,
@@ -76,25 +65,73 @@ export async function registerAction(formData: unknown) {
       path: '/',
     });
 
-    return { 
-      success: true, 
-      message: 'Đăng ký tài khoản thành công!', 
-      data: newUser 
-    };
+    await recordAuditEvent({
+      action: 'login_success',
+      actorId: user.id,
+      actorRole: user.role,
+      metadata: { ip },
+    });
 
+    return {
+      success: true,
+      message: 'Đăng nhập thành công!',
+      data: user,
+    };
+  } catch (error) {
+    console.error('Lỗi Server Action Login:', error);
+    return { success: false, message: 'Lỗi hệ thống, vui lòng thử lại sau.' };
+  }
+}
+
+export async function registerAction(formData: unknown) {
+  try {
+    const ip = await getClientIp();
+    const rate = await checkRateLimit(`register:${ip}`, 3, 10 * 60_000);
+    if (!rate.allowed) {
+      return {
+        success: false,
+        message: 'Quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau ít phút.',
+      };
+    }
+
+    const turnstileToken =
+      typeof formData === 'object' && formData !== null && 'turnstileToken' in formData
+        ? String((formData as { turnstileToken?: unknown }).turnstileToken ?? '')
+        : undefined;
+    if (!(await verifyTurnstileToken(turnstileToken, ip))) {
+      return { success: false, message: 'Xác minh bảo mật không hợp lệ.' };
+    }
+
+    const validatedFields = registerSchema.safeParse(formData);
+    if (!validatedFields.success) {
+      return { success: false, message: validatedFields.error.issues[0].message };
+    }
+
+    const newUser = await registerUser(validatedFields.data);
+    const token = await signToken(newUser);
+
+    const cookieStore = await cookies();
+    cookieStore.set('session', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60,
+      path: '/',
+    });
+
+    return {
+      success: true,
+      message: 'Đăng ký tài khoản thành công!',
+      data: newUser,
+    };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Lỗi hệ thống';
     return { success: false, message };
   }
 }
 
-// Đăng xuất
 export async function logoutAction() {
-  // Gọi bác bảo vệ quản lý Cookie ra
   const cookieStore = await cookies();
-  
-  // Lệnh cho bác ấy HỦY cái thẻ 'session' đi
   cookieStore.delete('session');
-  
   return { success: true, message: 'Đã đăng xuất thành công' };
 }

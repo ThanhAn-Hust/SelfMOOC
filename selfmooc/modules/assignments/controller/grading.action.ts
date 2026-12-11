@@ -3,6 +3,7 @@
 import { pgPool, getMongoDb } from '@/lib/db';
 import { requireAuth, AuthError } from '@/lib/auth';
 import { getErrorMessage } from '@/lib/action-result';
+import { recordAuditEvent } from '@/lib/audit';
 
 export async function getSubmissionDetailAction(submissionId: number) {
   try {
@@ -119,6 +120,13 @@ export async function saveGradeAction(
       });
 
       await client.query('COMMIT');
+      await recordAuditEvent({
+        action: 'grade_updated',
+        actorId: user.id,
+        actorRole: user.role,
+        targetId: submissionId,
+        metadata: { totalScore, finalGrade },
+      });
       return { success: true, message: '✅ Chấm bài thành công!' };
     } catch (error) {
       await client.query('ROLLBACK');

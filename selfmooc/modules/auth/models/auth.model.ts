@@ -37,6 +37,7 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   avatar_url?: string | null;
+  token_version?: number;
 }
 
 // Bộ luật cho Form Đăng ký (Chỉ cho phép Teacher và Parent)

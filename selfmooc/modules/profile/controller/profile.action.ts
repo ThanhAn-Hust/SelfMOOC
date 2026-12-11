@@ -4,7 +4,11 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { sendOtpEmail } from '@/lib/mail';
-import { getSessionUser } from '@/lib/auth';
+import { getSessionUser, type UserRole } from '@/lib/auth';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { recordAuditEvent } from '@/lib/audit';
+import { pgPool } from '@/lib/db';
+import { signToken } from '@/modules/auth/utils/auth.util';
 import { generateOtpCode, signOtpToken, verifyOtpToken } from '@/modules/auth/services/otp.service';
 import { 
   getUserProfileFromDB, 
@@ -71,6 +75,14 @@ export async function requestOtpAction() {
   const user = await getSessionUser();
   if (!user || user.role === 'student') return { success: false, message: 'Không hợp lệ' };
 
+  const rate = await checkRateLimit(`otp:${user.role}:${user.id}`, 3, 15 * 60_000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: 'Bạn đã yêu cầu OTP quá nhiều lần. Vui lòng thử lại sau 15 phút.',
+    };
+  }
+
   const otpCode = generateOtpCode();
 
   try {
@@ -99,6 +111,14 @@ export async function changePasswordAction(formData: FormData) {
   const cookieStore = await cookies();
   const user = await getSessionUser();
   if (!user) return { success: false, message: 'Chưa đăng nhập hoặc phiên đăng nhập không hợp lệ' };
+
+  const rate = await checkRateLimit(`changepass:${user.role}:${user.id}`, 5, 15 * 60_000);
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: 'Quá nhiều lần thử đổi mật khẩu. Vui lòng thử lại sau 15 phút.',
+    };
+  }
 
   const oldPassword = formData.get('old_password') as string;
   const newPassword = formData.get('new_password') as string;
@@ -129,9 +149,44 @@ export async function changePasswordAction(formData: FormData) {
     const hashedNewPassword = await bcrypt.hash(newPassword, 10);
     await updatePasswordInDB(String(user.id), user.role, hashedNewPassword);
 
+    // Increment token_version in DB so old sessions are revoked immediately
+    let nextTokenVersion = (user.token_version ?? 0) + 1;
+    const roleMeta: Record<UserRole, { table: string; idCol: string }> = {
+      student: { table: 'student', idCol: 'student_id' },
+      teacher: { table: 'teacher', idCol: 'teacher_id' },
+      parent: { table: 'parent', idCol: 'parent_id' },
+    };
+    const meta = roleMeta[user.role];
+    try {
+      const tvRes = await pgPool.query<{ token_version: number }>(
+        `UPDATE ${meta.table} SET token_version = COALESCE(token_version, 0) + 1 WHERE ${meta.idCol} = $1 RETURNING token_version`,
+        [user.id]
+      );
+      if (tvRes.rows[0]?.token_version !== undefined) {
+        nextTokenVersion = tvRes.rows[0].token_version;
+      }
+    } catch {
+      // Column token_version not yet migrated in older DB
+    }
+
+    const refreshedToken = await signToken({ ...user, token_version: nextTokenVersion });
+    cookieStore.set('session', refreshedToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60,
+      path: '/',
+    });
+
     if (user.role === 'teacher' || user.role === 'parent') {
       cookieStore.delete('reset_otp');
     }
+
+    await recordAuditEvent({
+      action: 'password_changed',
+      actorId: user.id,
+      actorRole: user.role,
+    });
 
     return { success: true, message: '🎉 Đổi mật khẩu thành công rực rỡ!' };
   } catch (error) {
