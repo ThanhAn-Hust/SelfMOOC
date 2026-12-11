@@ -934,8 +934,128 @@ git commit -m "test: replace theater e2e tests with real auth, anti-cheat, and r
 
 ---
 
+## Phase 6: Production Hardening — OWASP, Server-Enforced Exam Integrity & Hallmark UI Redesign
+
+### Task 11: OWASP Security Headers, Rate Limiting, Token Revocation & Audit Logging
+
+**Files:**
+- Modify: `next.config.ts`
+- Create: `lib/rate-limit.ts`
+- Create: `lib/turnstile.ts`
+- Create: `lib/audit.ts`
+- Modify: `modules/auth/utils/auth.util.ts`
+- Modify: `modules/auth/controller/auth.action.ts`
+- Modify: `modules/profile/controller/profile.action.ts`
+- Test: `tests/unit/rate-limit.test.ts`
+
+- [ ] **Step 1: Add OWASP Security Headers in `next.config.ts`**
+  - Configure `async headers()` returning `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and a baseline `Content-Security-Policy` (`default-src 'self'`, allowing configured Socket URL in `connect-src`).
+
+- [ ] **Step 2: Implement sliding-window `lib/rate-limit.ts` & `lib/turnstile.ts`**
+  - Support Upstash Redis (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) in production with an automatic in-memory sliding-window fallback for local dev/tests.
+  - Apply rate limits to `loginAction` (5/min), `registerAction` (3/10min), `requestOtpAction` (3/15min), `changePasswordAction` (5/15min + max OTP attempt lockout), and `submitAssignmentAction`.
+  - Add Cloudflare Turnstile server verification in `lib/turnstile.ts` for public `loginAction` & `registerAction` (bypassed only when `TURNSTILE_SECRET_KEY` is unset in local/CI test env).
+
+- [ ] **Step 3: Add `token_version` revocation & `lib/audit.ts`**
+  - Check `token_version` against DB during session verification and increment `token_version` on password change or account deactivation (`is_active = false`) so old JWTs are revoked immediately.
+  - Create `lib/audit.ts` to record immutable security events (`login_failed`, `password_changed`, `grade_updated`, `submission_disqualified`, `class_deleted`).
+
+- [ ] **Step 4: Write unit tests for rate-limit threshold & window reset, run `tsc`, and commit**
+
+Run: `npx vitest run tests/unit/rate-limit.test.ts` && `npx tsc --noEmit`
+Expected: PASS.
+
+---
+
+### Task 12: Server-Enforced Exam Integrity (Anti-Cheat Beyond Client JS)
+
+**Files:**
+- Create: `migrations/001_exam_sessions.sql`
+- Create: `modules/assignments/services/exam-session.service.ts`
+- Modify: `modules/assignments/controller/assignment.action.ts`
+- Modify: `modules/assignments/controller/submission.action.ts`
+- Modify: `modules/assignments/hooks/useAntiCheat.ts`
+- Modify: `app/(dashboard)/assignments/[assignmentId]/page.tsx`
+- Test: `tests/unit/exam-session.test.ts`
+
+> **Anti-Pattern Warning (Do NOT implement):** Do NOT add client-side AES/XOR encryption of JSON payloads in React. Any key shipped in browser JS is trivially extracted via devtools/breakpoints and adds complexity without real security over HTTPS/TLS 1.3 + Zero-Trust server validation.
+
+- [ ] **Step 1: Add `exam_session` & `exam_violation_log` SQL tables (`migrations/001_exam_sessions.sql`)**
+  - `exam_session`: `session_id`, `assignment_id`, `student_id`, `started_at`, `expires_at`, `status` (`'in_progress' | 'submitted' | 'disqualified'`), `violation_count`.
+  - `exam_violation_log`: `id`, `session_id`, `reason`, `created_at`.
+
+- [ ] **Step 2: Implement server-side exam session & atomic submit**
+  - Start or resume `exam_session` on server when student opens an exam; compute `remainingSec` from `expires_at - now()` on server so F5 cannot reset the timer or violation count.
+  - Add `reportExamViolationAction(sessionId, reason)` to persist violations server-side and atomically flip `status = 'disqualified'` when `violation_count >= max_violations`.
+  - Make `submitAssignmentAction` ignore client `timeSpentSec`, enforce `now() <= expires_at + 30s`, and use an atomic SQL update (`UPDATE exam_session SET status = 'submitted' WHERE session_id = $1 AND student_id = $2 AND status = 'in_progress' RETURNING *`) to defeat parallel race-condition submissions.
+
+- [ ] **Step 3: Deterministic per-student shuffling & `strict_proctoring` flow**
+  - Deterministically shuffle questions and MCQ options per student on server seeded by `HMAC(JWT_SECRET, assignmentId + ':' + studentId)` (never sending `is_correct`, `correct_answer`, or `rubric` to the browser).
+  - Add explicit `strict_proctoring` flag & pre-exam rules modal so Fullscreen activates on a real user click.
+
+- [ ] **Step 4: Unit test deterministic shuffling, server timer expiration, and violation threshold disqualification**
+
+Run: `npx vitest run tests/unit/exam-session.test.ts` && `npx tsc --noEmit`
+Expected: PASS.
+
+---
+
+### Task 13: Upload Hardening, Presigned File Storage, DB Migrations & Pagination
+
+**Files:**
+- Create: `lib/file-validation.ts`
+- Modify: `modules/courses/controller/document.action.ts`
+- Modify: `app/api/files/[fileId]/route.ts`
+- Create: `migrations/002_indexes.sql`
+- Create: `scripts/ensure-mongo-indexes.ts`
+- Test: `tests/unit/file-validation.test.ts`
+
+- [ ] **Step 1: Implement `validateFileMagicBytes(buffer, allowedTypes)` & `MAX_UPLOAD_BYTES` (15 MB) in `lib/file-validation.ts`**
+  - Reject spoofed MIME types or extensions (e.g. `.html`, `.svg`, or executables disguised as `.pdf`/`.png`).
+
+- [ ] **Step 2: Harden `app/api/files/[fileId]/route.ts` & define `StorageProvider` for Presigned URLs**
+  - Enforce ownership/enrollment authorization before streaming files and issue short-lived HMAC signed URLs (5–10 min TTL).
+  - Define a `StorageProvider` interface to migrate large PDFs/videos from MongoDB GridFS to Cloudflare R2 / AWS S3 Presigned URLs so Vercel Serverless functions do not buffer large streams in memory.
+
+- [ ] **Step 3: Add DB indexes, pagination & Socket deployment boundary**
+  - Create `migrations/002_indexes.sql` and `scripts/ensure-mongo-indexes.ts` (`notification: { recipient_id: 1, recipient_type: 1, created_at: -1 }`, `validation: { pg_submission_id: 1 }`, `chat_messages: { conversation_id: 1, created_at: 1 }`).
+  - Add offset/cursor pagination on courses, submissions, notifications, and students lists.
+  - Document deployment boundary for `socket-server.js` (dedicated Node host like Railway/Fly.io with `wss://`, or serverless Realtime provider) since Vercel Serverless does not host persistent WebSockets.
+
+- [ ] **Step 4: Unit test magic-byte validator against valid PDF/PNG/JPEG and spoofed HTML/SVG buffers**
+
+Run: `npx vitest run tests/unit/file-validation.test.ts` && `npx tsc --noEmit`
+Expected: PASS.
+
+---
+
+### Task 14: Hallmark UI Anti-Slop Redesign & Design System Lock
+
+**Files:**
+- Create: `DESIGN.md` (generated via Hallmark `lock the system`)
+- Modify: `package.json` (add `lucide-react`)
+- Modify: `app/globals.css`
+- Modify: `app/login/page.tsx`
+- Modify: `app/components/layout/{Sidebar,Header}.tsx`
+- Modify: `app/(dashboard)/page.tsx`
+- Modify: `app/(dashboard)/assignments/[assignmentId]/page.tsx`
+- Modify: `app/(dashboard)/schedule/page.tsx`
+
+- [ ] **Step 1: Run `/hallmark audit` on priority screens**
+  - Audit `app/login/page.tsx`, `app/components/layout/`, `app/(dashboard)/assignments/[assignmentId]/page.tsx`, and `app/(dashboard)/schedule/page.tsx` to inventory all Hallmark Floor & Reflex violations.
+
+- [ ] **Step 2: Replace emoji UI icons with `lucide-react` & execute `/hallmark redesign`**
+  - Install `lucide-react` and replace all UI emoji icons (`🚀`, `📚`, `🔔`, `🏠`, `🚪`, `⚙️`, etc.) with crisp, consistent SVG icons.
+  - Redesign priority screens (Login → Dashboard Shell → Exam Room → Schedule) enforcing Hallmark Floor rules: `:root` color/font tokens (zero raw hex/font literals outside tokens), zero `transition: all`, `overflow-x: clip` on `html`/`body`, `:focus-visible` on every interactive control, `prefers-reduced-motion: reduce`, zero purple-to-blue gradients, zero nested card-in-card, clean typographic hierarchy without tracked all-caps eyebrows.
+
+- [ ] **Step 3: Lock design system & verify with `sloplint.mjs --render` + Playwright**
+  - Lock the resulting visual system into root `DESIGN.md` so all remaining pages share one coherent design language.
+  - Run Hallmark `sloplint.mjs --render` against the running dev server (`http://localhost:3000`), fix every `FAIL` item and resolve/waive `REFLEX` items, and re-run Playwright responsive matrix (`375px`, `768px`, `1280px`).
+
+---
+
 ## Self-Review Summary
 
-- **Spec coverage:** Security/Auth (Tasks 1–3), DB & Cross-role bugs (Tasks 4–5), Type/ESLint strictness (Task 6), Shared UI + full Responsive UI across mobile/tablet/desktop (Tasks 7–9), Real unit + E2E + responsive matrix tests & CI (Task 10).
+- **Spec coverage:** Security/Auth (Tasks 1–3), DB & Cross-role bugs (Tasks 4–5), Type/ESLint strictness (Task 6), Shared UI + full Responsive UI across mobile/tablet/desktop (Tasks 7–9), Real unit + E2E + responsive matrix tests & CI (Task 10), OWASP & Rate Limiting/Audit (Task 11), Server-enforced Exam Integrity (Task 12), Upload/Storage/Indexes/Pagination (Task 13), and Hallmark Anti-Slop UI Redesign (Task 14).
 - **Zero placeholders:** Every task specifies exact files, exported interfaces, concrete code/fixes, and exact verification commands.
 - **Type consistency:** `AuthUser`, `UserRole`, `ActionResult<T>`, `ok`/`fail`, `getSessionUser`/`requireAuth`, `isOwnMessage`, `autoGradeSubmission`, and `useToast` signatures match consistently across all tasks.
