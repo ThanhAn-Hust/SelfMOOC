@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, BookOpen, FileText, HelpCircle } from 'lucide-react';
 import { getCourseDocsAction } from '@/modules/courses/controller/document.action';
 import { getCourseQuestionsAction } from '@/modules/courses/controller/question.action';
 import type { DocumentDTO, QuestionDTO } from '@/lib/types';
@@ -45,49 +46,54 @@ export default function CourseDetailPage() {
   }, [courseId]);
 
   return (
-    <div className="max-w-6xl mx-auto pb-10">
+    <div className="max-w-6xl mx-auto pb-10 space-y-6">
       <button
         type="button"
         onClick={() => router.push('/courses')}
-        className="mb-4 sm:mb-6 min-h-[40px] font-bold text-gray-500 hover:text-blue-600 flex items-center gap-2 transition-colors"
+        className="min-h-[40px] px-3.5 py-2 bg-[var(--bg-surface)] text-[var(--ink-secondary)] text-sm font-medium rounded-[var(--radius-md)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors inline-flex items-center gap-2"
       >
-        <span>⬅</span> Quay lại danh sách môn
+        <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+        <span>Quay lại danh sách môn</span>
       </button>
 
-      <div className="bg-white rounded-3xl shadow-xs p-5 sm:p-8 mb-6 sm:mb-8 border-2 border-sky-100 flex gap-4 sm:gap-6 items-center">
-        <div className="w-14 h-14 sm:w-20 sm:h-20 bg-blue-100 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl shadow-inner shrink-0">
-          📘
+      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] flex gap-4 items-center">
+        <div className="w-12 h-12 bg-[var(--brand-tint)] text-[var(--brand-primary)] rounded-[var(--radius-md)] flex items-center justify-center shrink-0">
+          <BookOpen className="w-6 h-6" strokeWidth={1.75} />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-800">Cấu hình Môn học</h1>
-          <p className="text-sm sm:text-base text-gray-500 font-medium">
-            Quản lý Tài liệu và Ngân hàng câu hỏi cho môn học này
+          <h1 className="text-[20px] sm:text-[24px] font-semibold text-[var(--ink-primary)]">
+            Cấu hình môn học
+          </h1>
+          <p className="text-sm text-[var(--ink-muted)] mt-0.5">
+            Quản lý tài liệu và ngân hàng câu hỏi cho môn học này.
           </p>
         </div>
       </div>
 
-      <div className="flex gap-3 mb-6 sm:mb-8 border-b-2 border-gray-100 pb-3 overflow-x-auto custom-scrollbar">
+      <div className="flex gap-2 border-b border-[var(--border-subtle)] pb-3 overflow-x-auto custom-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab('documents')}
-          className={`min-h-[44px] px-5 py-2.5 font-bold rounded-2xl transition-all whitespace-nowrap shrink-0 ${
+          className={`min-h-[42px] px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 ${
             activeTab === 'documents'
-              ? 'bg-blue-500 text-white shadow-[0_3px_0_rgb(37,99,235)]'
-              : 'bg-gray-50 text-gray-600 hover:bg-blue-50'
+              ? 'bg-[var(--brand-primary)] text-white'
+              : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]'
           }`}
         >
-          📄 Kho Tài Liệu
+          <FileText className="w-4 h-4" strokeWidth={1.75} />
+          <span>Kho tài liệu</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('questions')}
-          className={`min-h-[44px] px-5 py-2.5 font-bold rounded-2xl transition-all whitespace-nowrap shrink-0 ${
+          className={`min-h-[42px] px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 ${
             activeTab === 'questions'
-              ? 'bg-purple-500 text-white shadow-[0_3px_0_rgb(147,51,234)]'
-              : 'bg-gray-50 text-gray-600 hover:bg-purple-50'
+              ? 'bg-[var(--brand-primary)] text-white'
+              : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]'
           }`}
         >
-          ❓ Ngân Hàng Câu Hỏi
+          <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
+          <span>Ngân hàng câu hỏi</span>
         </button>
       </div>
 

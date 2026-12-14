@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { Bell, Clock, Inbox, Pencil, Pin, Send, Trash2 } from 'lucide-react';
 import { createAnnouncementAction, getAnnouncementsAction, deleteAnnouncementAction, updateAnnouncementAction } from '@/modules/announcements/controller/announcement.action';
 import { useToast } from '@/app/components/ui/ToastProvider';
 import type { AnnouncementDTO } from '@/lib/types';
@@ -104,70 +105,148 @@ export default function ClassAnnouncementTab({ classId }: { classId: number }) {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fade-in">
-      {/* CỘT TRÁI: FORM */}
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-1">
-        <div className={`rounded-3xl p-6 border-2 sticky top-8 shadow-sm transition-colors ${editingId ? 'bg-amber-50 border-amber-300' : 'bg-white border-gray-100'}`}>
-          <h2 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <span>{editingId ? '✏️' : '✍️'}</span> 
-            {editingId ? 'Sửa thông báo' : 'Gửi thông báo mới'}
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] lg:sticky lg:top-8">
+          <h2 className="text-base font-semibold text-[var(--ink-primary)] mb-5 flex items-center gap-2">
+            {editingId ? (
+              <Pencil className="w-4 h-4 text-[var(--brand-primary)]" strokeWidth={1.75} />
+            ) : (
+              <Send className="w-4 h-4 text-[var(--brand-primary)]" strokeWidth={1.75} />
+            )}
+            <span>{editingId ? 'Sửa thông báo' : 'Gửi thông báo mới'}</span>
           </h2>
-          
+
           <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">📌 Tiêu đề</label>
-              <input name="title" required className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-sky-500 focus:bg-white transition-colors text-gray-800 font-bold" placeholder="Nhập tiêu đề..." />
+              <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+                Tiêu đề
+              </label>
+              <input
+                name="title"
+                required
+                className="w-full min-h-[44px] px-3.5 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] text-sm text-[var(--ink-primary)]"
+                placeholder="Nhập tiêu đề..."
+              />
             </div>
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">📝 Nội dung</label>
-              <textarea name="body" required rows={5} className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-sky-500 focus:bg-white transition-colors text-gray-700 font-medium resize-none" placeholder="Nội dung thông báo..." />
+              <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+                Nội dung
+              </label>
+              <textarea
+                name="body"
+                required
+                rows={5}
+                className="w-full px-3.5 py-2.5 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--brand-primary)] text-sm text-[var(--ink-primary)] resize-none"
+                placeholder="Nội dung thông báo..."
+              />
             </div>
-            <div className="flex items-center gap-3 p-3 bg-amber-50 rounded-xl border border-amber-200 cursor-pointer hover:bg-amber-100/50 transition-colors">
-              <input type="checkbox" name="is_pinned" id="is_pinned" className="w-5 h-5 accent-amber-500 rounded cursor-pointer" />
-              <label htmlFor="is_pinned" className="text-sm font-bold text-amber-600 cursor-pointer select-none">⭐ Đánh dấu quan trọng</label>
-            </div>
-            
-            {message && <div className="p-3 bg-sky-50 rounded-xl border border-sky-100 text-sm font-bold text-center text-sky-600">{message}</div>}
-            
+            <label
+              htmlFor="is_pinned"
+              className="flex items-center gap-2.5 p-3 bg-[var(--brand-accent-tint)]/60 rounded-[var(--radius-md)] border border-[var(--brand-accent)]/20 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                name="is_pinned"
+                id="is_pinned"
+                className="w-4 h-4 accent-[var(--brand-primary)] rounded cursor-pointer"
+              />
+              <span className="text-sm font-medium text-[var(--brand-accent)] select-none">
+                Đánh dấu quan trọng
+              </span>
+            </label>
+
+            {message && (
+              <div className="p-3 bg-[var(--brand-tint)] rounded-[var(--radius-md)] text-sm font-medium text-center text-[var(--brand-primary)]">
+                {message}
+              </div>
+            )}
+
             <div className="flex gap-2">
               {editingId && (
-                <button type="button" onClick={handleCancelEdit} className="w-1/3 py-4 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-colors">
-                  Hủy 
+                <button
+                  type="button"
+                  onClick={handleCancelEdit}
+                  className="w-1/3 min-h-[44px] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] text-sm font-medium rounded-[var(--radius-md)] hover:bg-[var(--border-subtle)] transition-colors"
+                >
+                  Hủy
                 </button>
               )}
-              <button type="submit" disabled={isSubmitting} className={`flex-1 py-4 text-white font-bold rounded-xl transition-all shadow-[0_4px_0_rgba(0,0,0,0.1)] active:translate-y-1 active:shadow-none disabled:opacity-50 ${editingId ? 'bg-amber-500 hover:bg-amber-600 shadow-amber-600' : 'bg-sky-500 hover:bg-sky-600 shadow-[0_4px_0_rgb(14,165,233)]'}`}>
-                {isSubmitting ? '⏳ ĐANG XỬ LÝ...' : (editingId ? '💾 LƯU THAY ĐỔI' : '🚀 GỬI CHO LỚP')}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex-1 min-h-[44px] bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors disabled:opacity-50"
+              >
+                {isSubmitting
+                  ? 'Đang xử lý...'
+                  : editingId
+                    ? 'Lưu thay đổi'
+                    : 'Gửi cho lớp'}
               </button>
             </div>
           </form>
         </div>
       </div>
 
-      {/* CỘT PHẢI: DANH SÁCH */}
       <div className="lg:col-span-2 space-y-4">
         {isLoading ? (
-          <div className="text-center py-10 font-bold text-sky-500 animate-pulse">Đang tải thông báo...</div>
+          <div className="text-center py-10 text-sm text-[var(--ink-muted)]">
+            Đang tải thông báo...
+          </div>
         ) : announcements.length === 0 ? (
-          <div className="bg-gray-50 rounded-3xl p-12 text-center border-2 border-gray-200 border-dashed">
-            <span className="text-5xl mb-4 block grayscale opacity-50">📭</span>
-            <h3 className="text-xl font-bold text-gray-400">Lớp chưa có thông báo nào!</h3>
+          <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-12 text-center border border-dashed border-[var(--border-strong)]">
+            <Inbox className="w-8 h-8 mx-auto mb-3 text-[var(--ink-muted)]" strokeWidth={1.75} />
+            <h3 className="text-base font-semibold text-[var(--ink-primary)]">
+              Lớp chưa có thông báo nào
+            </h3>
           </div>
         ) : (
           announcements.map((ann) => (
-            <div key={ann._id} className="bg-white rounded-3xl p-6 border-2 border-gray-100 shadow-sm relative overflow-hidden group hover:border-sky-300 transition-colors">
-              {ann.is_pinned && <div className="absolute top-0 right-0 bg-amber-100 text-amber-600 font-bold px-4 py-1 rounded-bl-2xl text-xs border-b border-l border-amber-200">⭐ QUAN TRỌNG</div>}
-              
+            <div
+              key={ann._id}
+              className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] transition-colors"
+            >
               <div className="flex gap-4">
-                <div className="w-14 h-14 bg-sky-50 rounded-2xl flex items-center justify-center text-2xl shrink-0 border border-sky-100">🔔</div>
-                <div className="flex-1">
-                  <h3 className="text-xl font-bold text-gray-800 pr-20">{ann.title}</h3>
-                  <p className="text-sm font-bold text-gray-400 mb-3 flex items-center gap-2"><span>🕒</span> {ann.created_at ? formatDate(ann.created_at) : ''}</p>
-                  <div className="text-gray-700 font-medium bg-gray-50 p-4 rounded-2xl border border-gray-100 whitespace-pre-wrap leading-relaxed">{ann.body}</div>
-                  
-                  {/* NÚT SỬA / XÓA (Hiện khi Hover) */}
-                  <div className="mt-4 pt-4 border-t border-gray-100 flex gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => handleEditClick(ann)} className="px-4 py-2 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-amber-500 hover:text-white transition-colors text-sm">✏️ Sửa</button>
-                    <button onClick={() => handleDelete(ann._id)} className="px-4 py-2 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-rose-500 hover:text-white transition-colors text-sm">🗑️ Xóa</button>
+                <div className="w-10 h-10 bg-[var(--brand-tint)] text-[var(--brand-primary)] rounded-[var(--radius-sm)] flex items-center justify-center shrink-0">
+                  <Bell className="w-5 h-5" strokeWidth={1.75} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-base font-semibold text-[var(--ink-primary)]">
+                      {ann.title}
+                    </h3>
+                    {ann.is_pinned && (
+                      <span className="inline-flex items-center gap-1 bg-[var(--brand-accent-tint)] text-[var(--brand-accent)] font-medium px-2 py-0.5 rounded-[var(--radius-sm)] text-xs shrink-0">
+                        <Pin className="w-3 h-3" strokeWidth={1.75} />
+                        <span>Quan trọng</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[var(--ink-muted)] mb-3 mt-1 inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>{ann.created_at ? formatDate(ann.created_at) : ''}</span>
+                  </p>
+                  <div className="text-[var(--ink-secondary)] bg-[var(--bg-canvas)] p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] whitespace-pre-wrap text-sm leading-relaxed">
+                    {ann.body}
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-[var(--border-subtle)] flex gap-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleEditClick(ann)}
+                      className="px-3 py-1.5 bg-[var(--bg-subtle)] text-[var(--ink-secondary)] font-medium rounded-[var(--radius-sm)] hover:bg-[var(--brand-primary)] hover:text-white transition-colors text-xs inline-flex items-center gap-1.5"
+                    >
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Sửa</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(ann._id)}
+                      className="px-3 py-1.5 bg-rose-50 text-[var(--status-danger)] font-medium rounded-[var(--radius-sm)] hover:bg-[var(--status-danger)] hover:text-white transition-colors text-xs inline-flex items-center gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <span>Xóa</span>
+                    </button>
                   </div>
                 </div>
               </div>

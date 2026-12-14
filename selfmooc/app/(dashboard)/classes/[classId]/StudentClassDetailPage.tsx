@@ -2,6 +2,22 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  Bell,
+  BookOpen,
+  Calendar,
+  Clock,
+  Download,
+  Eye,
+  FileText,
+  FolderOpen,
+  GraduationCap,
+  Inbox,
+  Pin,
+  RotateCw,
+  Video,
+} from 'lucide-react';
 import { getAnnouncementsAction } from '@/modules/announcements/controller/announcement.action';
 import { getClassAssignmentsAction } from '@/modules/assignments/controller/assignment.action';
 import { getClassMaterialsAction } from '@/modules/classes/controller/class.action';
@@ -53,95 +69,105 @@ export default function StudentClassDetailPage({ classId }: { classId: number })
       : '';
 
   return (
-    <div className="max-w-6xl mx-auto pb-10">
+    <div className="max-w-6xl mx-auto pb-10 space-y-6">
       <button
         type="button"
         onClick={() => router.back()}
-        className="mb-4 sm:mb-6 min-h-[40px] font-bold text-gray-500 hover:text-sky-500 flex items-center gap-2 transition-colors"
+        className="min-h-[40px] px-3.5 py-2 bg-[var(--bg-surface)] text-[var(--ink-secondary)] text-sm font-medium rounded-[var(--radius-md)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors inline-flex items-center gap-2"
       >
-        <span>⬅</span> Quay lại
+        <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+        <span>Quay lại</span>
       </button>
 
-      <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-[var(--radius-lg)] shadow-sm p-5 sm:p-8 mb-6 sm:mb-8 text-white flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
-        <div className="w-16 h-16 sm:w-24 sm:h-24 bg-white/20 rounded-full flex items-center justify-center text-3xl sm:text-5xl shadow-inner backdrop-blur-xs shrink-0">
-          🏫
+      <div className="bg-[var(--brand-primary)] rounded-[var(--radius-lg)] p-5 sm:p-7 text-white flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
+        <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/15 rounded-[var(--radius-md)] flex items-center justify-center shrink-0">
+          <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={1.75} />
         </div>
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-4xl font-black mb-1 sm:mb-2">Không Gian Lớp Học</h1>
-          <p className="text-sm sm:text-base font-medium text-blue-100 mb-2">
-            Cùng xem hôm nay Thầy/Cô có dặn dò gì không nhé!
+        <div className="min-w-0 space-y-1.5">
+          <h1 className="text-[22px] sm:text-[26px] font-semibold leading-tight">
+            Không gian lớp học
+          </h1>
+          <p className="text-sm text-white/80">
+            Theo dõi thông báo, bài tập và học liệu của lớp học.
           </p>
-          <div className="bg-white/10 px-2 py-1 rounded-xl border border-white/20 w-fit max-w-full">
+          <div className="pt-1">
             <ClassScheduleBadge classId={classId} />
           </div>
         </div>
       </div>
 
-      <div className="flex gap-2 mb-6 sm:mb-8 bg-white p-2 rounded-2xl sm:rounded-3xl shadow-xs border-2 border-gray-100 overflow-x-auto max-w-full custom-scrollbar">
+      <div className="flex gap-2 border-b border-[var(--border-subtle)] pb-3 overflow-x-auto max-w-full custom-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab('announcements')}
-          className={`min-h-[42px] px-4 sm:px-6 py-2.5 font-bold rounded-xl sm:rounded-2xl transition-all whitespace-nowrap shrink-0 ${
+          className={`min-h-[42px] px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 ${
             activeTab === 'announcements'
-              ? 'bg-sky-100 text-sky-600'
-              : 'text-gray-500 hover:bg-gray-50'
+              ? 'bg-[var(--brand-primary)] text-white'
+              : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]'
           }`}
         >
-          📢 Thông báo
+          <Bell className="w-4 h-4" strokeWidth={1.75} />
+          <span>Thông báo</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('assignments')}
-          className={`min-h-[42px] px-4 sm:px-6 py-2.5 font-bold rounded-xl sm:rounded-2xl transition-all whitespace-nowrap shrink-0 ${
+          className={`min-h-[42px] px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 ${
             activeTab === 'assignments'
-              ? 'bg-amber-100 text-amber-600'
-              : 'text-gray-500 hover:bg-gray-50'
+              ? 'bg-[var(--brand-primary)] text-white'
+              : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]'
           }`}
         >
-          📝 Bài tập
+          <FileText className="w-4 h-4" strokeWidth={1.75} />
+          <span>Bài tập</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('materials')}
-          className={`min-h-[42px] px-4 sm:px-6 py-2.5 font-bold rounded-xl sm:rounded-2xl transition-all whitespace-nowrap shrink-0 ${
+          className={`min-h-[42px] px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 ${
             activeTab === 'materials'
-              ? 'bg-emerald-100 text-emerald-600'
-              : 'text-gray-500 hover:bg-gray-50'
+              ? 'bg-[var(--brand-primary)] text-white'
+              : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]'
           }`}
         >
-          📚 Học liệu
+          <BookOpen className="w-4 h-4" strokeWidth={1.75} />
+          <span>Học liệu</span>
         </button>
       </div>
 
       {activeTab === 'announcements' && (
-        <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-4">
           {isLoading ? (
-            <div className="text-center font-bold text-gray-400 animate-pulse py-10">
+            <div className="text-center text-sm text-[var(--ink-muted)] py-10">
               Đang tải thông báo...
             </div>
           ) : announcements.length === 0 ? (
-            <div className="bg-white rounded-3xl p-10 text-center border-4 border-dashed border-gray-200">
-              <span className="text-5xl block mb-4">📭</span>
-              <p className="font-bold text-gray-500">Chưa có thông báo nào từ Thầy/Cô.</p>
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-10 text-center border border-dashed border-[var(--border-strong)]">
+              <Inbox className="w-8 h-8 mx-auto mb-3 text-[var(--ink-muted)]" strokeWidth={1.75} />
+              <p className="text-sm font-medium text-[var(--ink-muted)]">
+                Chưa có thông báo nào từ giáo viên.
+              </p>
             </div>
           ) : (
             announcements.map((ann) => (
               <div
                 key={ann._id}
-                className="bg-white rounded-3xl p-5 sm:p-8 border-4 border-sky-50 shadow-xs relative overflow-hidden"
+                className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] relative overflow-hidden"
               >
                 {ann.is_pinned && (
-                  <div className="absolute top-0 right-0 bg-amber-100 text-amber-600 font-bold px-3 py-1 rounded-bl-2xl text-xs">
-                    ⭐ QUAN TRỌNG
+                  <div className="inline-flex items-center gap-1 bg-[var(--brand-accent-tint)] text-[var(--brand-accent)] font-medium px-2.5 py-0.5 rounded-[var(--radius-sm)] text-xs mb-2">
+                    <Pin className="w-3 h-3" strokeWidth={1.75} />
+                    <span>Quan trọng</span>
                   </div>
                 )}
-                <h3 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2 pr-24">
+                <h3 className="text-lg font-semibold text-[var(--ink-primary)] mb-1">
                   {ann.title}
                 </h3>
-                <p className="text-xs sm:text-sm font-bold text-gray-400 mb-4">
-                  🕒 {formatDate(ann.created_at)}
+                <p className="text-xs text-[var(--ink-muted)] mb-3 inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>{formatDate(ann.created_at)}</span>
                 </p>
-                <div className="text-gray-600 bg-gray-50 p-4 sm:p-5 rounded-2xl whitespace-pre-wrap font-medium text-sm sm:text-base">
+                <div className="text-[var(--ink-secondary)] bg-[var(--bg-canvas)] p-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] whitespace-pre-wrap text-sm leading-relaxed">
                   {ann.body}
                 </div>
               </div>
@@ -153,16 +179,18 @@ export default function StudentClassDetailPage({ classId }: { classId: number })
       {activeTab === 'assignments' && (
         <div>
           {isLoading ? (
-            <div className="text-center font-bold text-gray-400 animate-pulse py-10">
-              Đang tìm bài tập...
+            <div className="text-center text-sm text-[var(--ink-muted)] py-10">
+              Đang tải bài tập...
             </div>
           ) : assignments.length === 0 ? (
-            <div className="bg-white rounded-3xl p-10 text-center border-4 border-dashed border-gray-200">
-              <span className="text-5xl block mb-4">🎉</span>
-              <p className="font-bold text-gray-500">Tuyệt vời! Hiện tại không có bài tập nào.</p>
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-10 text-center border border-dashed border-[var(--border-strong)]">
+              <FileText className="w-8 h-8 mx-auto mb-3 text-[var(--ink-muted)]" strokeWidth={1.75} />
+              <p className="text-sm font-medium text-[var(--ink-muted)]">
+                Hiện tại chưa có bài tập nào.
+              </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {assignments.map((ass) => {
                 const isExhausted = Boolean(
                   ass.max_attempts && Number(ass.student_attempts) >= ass.max_attempts
@@ -171,59 +199,60 @@ export default function StudentClassDetailPage({ classId }: { classId: number })
                 return (
                   <div
                     key={ass.assignment_id}
-                    className={`bg-white rounded-3xl p-5 sm:p-6 border-4 shadow-xs transition-colors ${
+                    className={`bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 border transition-colors flex flex-col justify-between gap-4 ${
                       isExhausted
-                        ? 'border-gray-200 opacity-80'
-                        : 'border-amber-50 hover:border-amber-200'
+                        ? 'border-[var(--border-subtle)] opacity-75'
+                        : 'border-[var(--border-subtle)] hover:border-[var(--brand-primary)]'
                     }`}
                   >
-                    <div className="flex items-center gap-4 mb-4">
+                    <div className="flex items-start gap-3.5">
                       <div
-                        className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-2xl font-bold shrink-0 ${
+                        className={`w-10 h-10 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 ${
                           isExhausted
-                            ? 'bg-gray-100 text-gray-400'
-                            : 'bg-amber-100 text-amber-500'
+                            ? 'bg-[var(--bg-subtle)] text-[var(--ink-muted)]'
+                            : 'bg-[var(--brand-tint)] text-[var(--brand-primary)]'
                         }`}
                       >
-                        📝
+                        <FileText className="w-5 h-5" strokeWidth={1.75} />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-bold text-gray-800 text-lg sm:text-xl truncate">
+                        <h3 className="font-semibold text-[var(--ink-primary)] text-base truncate">
                           {ass.title}
                         </h3>
-                        <p
-                          className={`text-xs font-bold uppercase ${
-                            isExhausted ? 'text-gray-400' : 'text-amber-500'
-                          }`}
-                        >
+                        <p className="text-xs font-medium uppercase text-[var(--brand-primary)] mt-0.5">
                           {ass.assignment_type}
                         </p>
                       </div>
                     </div>
 
-                    <div className="bg-gray-50 p-4 rounded-2xl text-sm font-bold text-gray-500 space-y-2 mb-5">
-                      <p>
-                        ⏳ Thời gian:{' '}
-                        {ass.time_limit_min ? (
-                          <span className="text-blue-500">{ass.time_limit_min} phút</span>
-                        ) : (
-                          'Không giới hạn'
-                        )}
+                    <div className="bg-[var(--bg-canvas)] p-3.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] text-xs text-[var(--ink-secondary)] space-y-1.5">
+                      <p className="flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5 text-[var(--ink-muted)]" strokeWidth={1.75} />
+                        <span>
+                          Thời gian:{' '}
+                          <strong className="text-[var(--ink-primary)]">
+                            {ass.time_limit_min ? `${ass.time_limit_min} phút` : 'Không giới hạn'}
+                          </strong>
+                        </span>
                       </p>
-                      <p>
-                        📅 Hạn chót:{' '}
-                        {ass.due_date ? (
-                          <span className="text-rose-500">
-                            {new Date(ass.due_date).toLocaleDateString('vi-VN')}
-                          </span>
-                        ) : (
-                          'Không có'
-                        )}
+                      <p className="flex items-center gap-2">
+                        <Calendar className="w-3.5 h-3.5 text-[var(--ink-muted)]" strokeWidth={1.75} />
+                        <span>
+                          Hạn chót:{' '}
+                          <strong className={ass.due_date ? 'text-[var(--status-danger)]' : 'text-[var(--ink-primary)]'}>
+                            {ass.due_date
+                              ? new Date(ass.due_date).toLocaleDateString('vi-VN')
+                              : 'Không có'}
+                          </strong>
+                        </span>
                       </p>
-                      <p>
-                        🔄 Lượt làm:{' '}
-                        <span className={isExhausted ? 'text-rose-500' : 'text-sky-500'}>
-                          {ass.student_attempts || 0} / {ass.max_attempts || 'Vô hạn'}
+                      <p className="flex items-center gap-2">
+                        <RotateCw className="w-3.5 h-3.5 text-[var(--ink-muted)]" strokeWidth={1.75} />
+                        <span>
+                          Lượt làm:{' '}
+                          <strong className={isExhausted ? 'text-[var(--status-danger)]' : 'text-[var(--brand-primary)]'}>
+                            {ass.student_attempts || 0} / {ass.max_attempts || 'Vô hạn'}
+                          </strong>
                         </span>
                       </p>
                     </div>
@@ -234,13 +263,13 @@ export default function StudentClassDetailPage({ classId }: { classId: number })
                         !isExhausted && router.push(`/assignments/${ass.assignment_id}`)
                       }
                       disabled={isExhausted}
-                      className={`w-full min-h-[44px] py-3 font-black rounded-xl transition-all ${
+                      className={`w-full min-h-[44px] py-2.5 text-sm font-medium rounded-[var(--radius-md)] transition-colors ${
                         isExhausted
-                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                          : 'bg-gradient-to-r from-amber-400 to-orange-500 text-white hover:shadow-lg active:scale-95'
+                          ? 'bg-[var(--bg-subtle)] text-[var(--ink-muted)] cursor-not-allowed'
+                          : 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white'
                       }`}
                     >
-                      {isExhausted ? 'ĐÃ HẾT LƯỢT LÀM BÀI' : 'LÀM BÀI NGAY'}
+                      {isExhausted ? 'Đã hết lượt làm bài' : 'Làm bài'}
                     </button>
                   </div>
                 );
@@ -253,30 +282,36 @@ export default function StudentClassDetailPage({ classId }: { classId: number })
       {activeTab === 'materials' && (
         <div>
           {isLoading ? (
-            <div className="text-center font-bold text-gray-400 animate-pulse py-10">
-              Đang lục tìm sách vở...
+            <div className="text-center text-sm text-[var(--ink-muted)] py-10">
+              Đang tải học liệu...
             </div>
           ) : materials.length === 0 ? (
-            <div className="bg-white rounded-3xl p-10 text-center border-4 border-dashed border-gray-200">
-              <span className="text-5xl block mb-4">📂</span>
-              <p className="font-bold text-gray-500">Chưa có tài liệu nào được đăng.</p>
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-10 text-center border border-dashed border-[var(--border-strong)]">
+              <FolderOpen className="w-8 h-8 mx-auto mb-3 text-[var(--ink-muted)]" strokeWidth={1.75} />
+              <p className="text-sm font-medium text-[var(--ink-muted)]">
+                Chưa có tài liệu nào được đăng.
+              </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {materials.map((doc) => (
                 <div
                   key={doc.document_id}
-                  className="bg-white rounded-3xl p-4 sm:p-6 border-4 border-emerald-50 shadow-xs hover:border-emerald-200 transition-colors flex items-center justify-between gap-3"
+                  className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-4 sm:p-5 border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] transition-colors flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 bg-emerald-100 text-emerald-500 rounded-2xl flex items-center justify-center text-xl sm:text-2xl font-black uppercase shrink-0">
-                      {doc.doc_type === 'video' ? '🎥' : doc.file_ext || '📄'}
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 bg-[var(--brand-tint)] text-[var(--brand-primary)] rounded-[var(--radius-sm)] flex items-center justify-center text-xs font-mono font-semibold uppercase shrink-0">
+                      {doc.doc_type === 'video' ? (
+                        <Video className="w-4 h-4" strokeWidth={1.75} />
+                      ) : (
+                        doc.file_ext || <FileText className="w-4 h-4" strokeWidth={1.75} />
+                      )}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-bold text-gray-800 text-base sm:text-lg truncate">
+                      <h4 className="font-medium text-[var(--ink-primary)] text-sm sm:text-base truncate">
                         {doc.title}
                       </h4>
-                      <p className="text-xs font-bold text-gray-400 mt-1">
+                      <p className="text-xs text-[var(--ink-muted)] mt-0.5">
                         Đăng ngày {formatDate(doc.created_at)}
                       </p>
                     </div>
@@ -289,16 +324,16 @@ export default function StudentClassDetailPage({ classId }: { classId: number })
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Xem ${doc.title}`}
-                          className="w-10 h-10 bg-sky-50 text-sky-500 rounded-full flex items-center justify-center hover:bg-sky-500 hover:text-white transition-colors"
+                          className="w-9 h-9 bg-[var(--bg-subtle)] text-[var(--ink-secondary)] rounded-[var(--radius-sm)] flex items-center justify-center hover:bg-[var(--brand-primary)] hover:text-white transition-colors"
                         >
-                          👁️
+                          <Eye className="w-4 h-4" strokeWidth={1.75} />
                         </a>
                         <a
                           href={`${doc.storage_url}?download=1`}
                           aria-label={`Tải ${doc.title}`}
-                          className="w-10 h-10 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center hover:bg-emerald-500 hover:text-white transition-colors"
+                          className="w-9 h-9 bg-[var(--bg-subtle)] text-[var(--ink-secondary)] rounded-[var(--radius-sm)] flex items-center justify-center hover:bg-[var(--brand-primary)] hover:text-white transition-colors"
                         >
-                          ⬇️
+                          <Download className="w-4 h-4" strokeWidth={1.75} />
                         </a>
                       </>
                     )}

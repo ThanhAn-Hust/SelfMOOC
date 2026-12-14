@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { Download, Eye, FileText, Trash2, UploadCloud, Video } from 'lucide-react';
 import {
   createCourseDocAction,
   deleteCourseDocAction,
@@ -38,7 +39,7 @@ export function CourseDocumentsTab({
   const handleUploadDoc = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedFile) {
-      toast('⚠️ Vui lòng chọn file!', 'error');
+      toast('Vui lòng chọn file trước khi tải lên.', 'error');
       return;
     }
     setIsUploading(true);
@@ -77,23 +78,24 @@ export function CourseDocumentsTab({
 
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1">
-          <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border-2 border-blue-100 lg:sticky lg:top-8">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-              <span>☁️</span> Tải tài liệu lên
+          <div className="bg-[var(--bg-surface)] p-5 sm:p-6 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] lg:sticky lg:top-8">
+            <h2 className="text-base font-semibold text-[var(--ink-primary)] mb-4 flex items-center gap-2">
+              <UploadCloud className="w-4 h-4 text-[var(--brand-primary)]" strokeWidth={1.75} />
+              <span>Tải tài liệu lên</span>
             </h2>
             <form onSubmit={handleUploadDoc} className="space-y-4">
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
                   File đính kèm *
                 </label>
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className={`w-full h-32 border-2 border-dashed rounded-xl flex flex-col items-center justify-center cursor-pointer transition-colors ${
+                  className={`w-full h-32 border border-dashed rounded-[var(--radius-md)] flex flex-col items-center justify-center cursor-pointer transition-colors ${
                     selectedFile
-                      ? 'border-blue-500 bg-blue-50'
-                      : 'border-gray-300 hover:bg-gray-50'
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)]/50'
+                      : 'border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]'
                   }`}
                 >
                   <input
@@ -105,52 +107,52 @@ export function CourseDocumentsTab({
                   />
                   {selectedFile ? (
                     <div className="text-center px-4">
-                      <span className="text-3xl block mb-1">📄</span>
-                      <p className="text-sm font-bold text-blue-600 truncate max-w-[200px]">
+                      <FileText className="w-6 h-6 mx-auto mb-1 text-[var(--brand-primary)]" strokeWidth={1.75} />
+                      <p className="text-sm font-medium text-[var(--brand-primary)] truncate max-w-[200px]">
                         {selectedFile.name}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-[var(--ink-muted)] mt-0.5 tabular-nums">
                         {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                       </p>
                     </div>
                   ) : (
-                    <div className="text-center text-gray-500">
-                      <span className="text-3xl block mb-1">📥</span>
-                      <p className="text-sm font-bold">Bấm để chọn file</p>
+                    <div className="text-center text-[var(--ink-muted)]">
+                      <UploadCloud className="w-6 h-6 mx-auto mb-1" strokeWidth={1.75} />
+                      <p className="text-sm font-medium">Bấm để chọn file</p>
                     </div>
                   )}
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
                   Tên tài liệu *
                 </label>
                 <input
                   name="title"
                   required
-                  placeholder="VD: Đề cương Ôn tập"
-                  className="w-full px-4 py-3 border-2 rounded-xl focus:border-blue-500 outline-none"
+                  placeholder="VD: Đề cương ôn tập"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
                   Loại tài liệu
                 </label>
                 <select
                   name="doc_type"
-                  className="w-full px-4 py-3 border-2 rounded-xl focus:border-blue-500 outline-none bg-white"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none bg-[var(--bg-surface)]"
                 >
-                  <option value="lecture">📖 Bài giảng (Lecture)</option>
-                  <option value="exercise">✍️ Bài tập (Exercise)</option>
-                  <option value="video">🎥 Video</option>
+                  <option value="lecture">Bài giảng (Lecture)</option>
+                  <option value="exercise">Bài tập (Exercise)</option>
+                  <option value="video">Video</option>
                 </select>
               </div>
               <button
                 type="submit"
                 disabled={isUploading}
-                className="w-full min-h-[44px] py-3 bg-blue-500 text-white font-bold rounded-xl hover:bg-blue-600 transition-colors disabled:opacity-50"
+                className="w-full min-h-[44px] py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors disabled:opacity-50"
               >
-                {isUploading ? '⏳ ĐANG TẢI LÊN...' : 'LƯU TÀI LIỆU'}
+                {isUploading ? 'Đang tải lên...' : 'Lưu tài liệu'}
               </button>
             </form>
           </div>
@@ -158,23 +160,27 @@ export function CourseDocumentsTab({
 
         <div className="lg:col-span-2">
           {isLoading ? (
-            <div className="text-center py-10 font-bold text-gray-400">Đang lấy dữ liệu...</div>
+            <div className="text-center py-10 text-sm text-[var(--ink-muted)]">Đang tải dữ liệu...</div>
           ) : documents.length === 0 ? (
-            <div className="bg-gray-50 rounded-3xl p-10 text-center border-2 border-dashed border-gray-300">
-              <p className="font-bold text-gray-500">Chưa có tài liệu nào.</p>
+            <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-10 text-center border border-dashed border-[var(--border-strong)]">
+              <p className="text-sm text-[var(--ink-muted)]">Chưa có tài liệu nào.</p>
             </div>
           ) : (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3">
               {documents.map((doc) => (
                 <div
                   key={doc.document_id}
-                  className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-gray-100 flex items-center justify-between gap-3 hover:border-blue-300 transition-colors group"
+                  className="bg-[var(--bg-surface)] p-4 sm:p-5 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] flex items-center justify-between gap-3 hover:border-[var(--brand-primary)] transition-colors"
                 >
-                  <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-                    <div className="w-11 h-11 sm:w-12 sm:h-12 bg-rose-100 text-rose-600 rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold uppercase shrink-0">
-                      {doc.doc_type === 'video' ? '🎥' : doc.file_ext || '📄'}
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-10 h-10 bg-[var(--brand-tint)] text-[var(--brand-primary)] rounded-[var(--radius-sm)] flex items-center justify-center text-xs font-mono font-semibold uppercase shrink-0">
+                      {doc.doc_type === 'video' ? (
+                        <Video className="w-4 h-4" strokeWidth={1.75} />
+                      ) : (
+                        doc.file_ext || <FileText className="w-4 h-4" strokeWidth={1.75} />
+                      )}
                     </div>
-                    <h4 className="font-bold text-gray-800 text-base sm:text-lg truncate">
+                    <h4 className="font-medium text-[var(--ink-primary)] text-sm sm:text-base truncate">
                       {doc.title}
                     </h4>
                   </div>
@@ -186,16 +192,16 @@ export function CourseDocumentsTab({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Xem ${doc.title}`}
-                          className="w-10 h-10 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center hover:bg-blue-500 hover:text-white transition-all shadow-xs"
+                          className="w-9 h-9 bg-[var(--bg-subtle)] text-[var(--ink-secondary)] rounded-[var(--radius-sm)] flex items-center justify-center hover:bg-[var(--brand-primary)] hover:text-white transition-colors"
                         >
-                          👁️
+                          <Eye className="w-4 h-4" strokeWidth={1.75} />
                         </a>
                         <a
                           href={`${doc.storage_url}?download=1`}
                           aria-label={`Tải ${doc.title}`}
-                          className="w-10 h-10 bg-green-50 text-green-500 rounded-full flex items-center justify-center hover:bg-green-500 hover:text-white transition-all shadow-xs"
+                          className="w-9 h-9 bg-[var(--bg-subtle)] text-[var(--ink-secondary)] rounded-[var(--radius-sm)] flex items-center justify-center hover:bg-[var(--brand-primary)] hover:text-white transition-colors"
                         >
-                          ⬇️
+                          <Download className="w-4 h-4" strokeWidth={1.75} />
                         </a>
                       </>
                     )}
@@ -203,9 +209,9 @@ export function CourseDocumentsTab({
                       type="button"
                       onClick={() => setConfirmDocId(doc.document_id)}
                       aria-label={`Xóa ${doc.title}`}
-                      className="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center hover:bg-red-500 hover:text-white transition-all shadow-xs"
+                      className="w-9 h-9 bg-rose-50 text-[var(--status-danger)] rounded-[var(--radius-sm)] flex items-center justify-center hover:bg-[var(--status-danger)] hover:text-white transition-colors"
                     >
-                      🗑️
+                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                     </button>
                   </div>
                 </div>

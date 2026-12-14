@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useState, useRef } from 'react';
+import { Check, ImagePlus, Plus, X } from 'lucide-react';
 import { createQuestionAction } from '@/modules/courses/controller/question.action';
 import { useToast } from '@/app/components/ui/ToastProvider';
 
@@ -49,7 +50,7 @@ export function QuestionForm({
 
   const handleRemoveOption = (index: number) => {
     if (mcOptions.length <= 2) {
-      toast('⚠️ Trắc nghiệm phải có ít nhất 2 đáp án!', 'error');
+      toast('Trắc nghiệm phải có ít nhất 2 đáp án.', 'error');
       return;
     }
     setMcOptions((prev) =>
@@ -65,12 +66,12 @@ export function QuestionForm({
   const handleCreateQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!qText.trim()) {
-      toast('⚠️ Vui lòng nhập nội dung đề bài!', 'error');
+      toast('Vui lòng nhập nội dung đề bài.', 'error');
       return;
     }
 
     if (qType === 'multiple_choice' && !mcOptions.some((opt) => opt.is_correct)) {
-      toast('⚠️ Bạn chưa chọn đáp án đúng nào cho câu hỏi trắc nghiệm!', 'error');
+      toast('Vui lòng chọn ít nhất một đáp án đúng cho câu hỏi trắc nghiệm.', 'error');
       return;
     }
 
@@ -111,32 +112,36 @@ export function QuestionForm({
   };
 
   return (
-    <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-xs border-2 border-purple-100 lg:sticky lg:top-8">
-      <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-        <span>📝</span> Thêm câu hỏi
+    <div className="bg-[var(--bg-surface)] p-5 sm:p-6 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] lg:sticky lg:top-8">
+      <h2 className="text-base font-semibold text-[var(--ink-primary)] mb-4">
+        Thêm câu hỏi
       </h2>
       <form onSubmit={handleCreateQuestion} className="space-y-4">
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1">Loại câu hỏi</label>
+          <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+            Loại câu hỏi
+          </label>
           <select
             value={qType}
             onChange={(e) => setQType(e.target.value)}
-            className="w-full px-4 py-3 border-2 rounded-xl focus:border-purple-500 outline-none bg-purple-50 font-bold text-purple-700"
+            className="w-full min-h-[44px] px-3.5 py-2.5 border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none bg-[var(--bg-surface)] text-sm font-medium text-[var(--ink-primary)]"
           >
-            <option value="multiple_choice">🔘 Trắc nghiệm</option>
-            <option value="true_false">⚖️ Đúng / Sai</option>
-            <option value="essay">✍️ Tự luận</option>
+            <option value="multiple_choice">Trắc nghiệm</option>
+            <option value="true_false">Đúng / Sai</option>
+            <option value="essay">Tự luận</option>
           </select>
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
             Ảnh minh họa (nếu có)
           </label>
           <div
             onClick={() => qImageInputRef.current?.click()}
-            className={`w-full h-24 border-2 border-dashed rounded-xl flex flex-col items-center justify-center cursor-pointer transition-colors ${
-              imagePreviewUrl ? 'border-purple-300 bg-purple-50' : 'border-gray-300 hover:bg-gray-50'
+            className={`w-full h-24 border border-dashed rounded-[var(--radius-md)] flex flex-col items-center justify-center cursor-pointer transition-colors ${
+              imagePreviewUrl
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-tint)]/40'
+                : 'border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]'
             }`}
           >
             <input
@@ -160,7 +165,7 @@ export function QuestionForm({
                   width={120}
                   height={80}
                   unoptimized
-                  className="h-full w-auto rounded-lg object-contain"
+                  className="h-full w-auto rounded-[var(--radius-sm)] object-contain"
                 />
                 <button
                   type="button"
@@ -170,14 +175,14 @@ export function QuestionForm({
                     setImagePreviewUrl(null);
                   }}
                   aria-label="Xóa ảnh"
-                  className="absolute -top-2 -right-2 bg-red-500 text-white w-6 h-6 rounded-full text-xs"
+                  className="absolute -top-2 -right-2 bg-[var(--status-danger)] text-white w-6 h-6 rounded-full flex items-center justify-center"
                 >
-                  ✕
+                  <X className="w-3.5 h-3.5" strokeWidth={2} />
                 </button>
               </div>
             ) : (
-              <div className="text-center text-gray-400">
-                <span className="text-2xl block">🖼️</span>
+              <div className="text-center text-[var(--ink-muted)]">
+                <ImagePlus className="w-5 h-5 mx-auto mb-1" strokeWidth={1.75} />
                 <p className="text-xs font-medium">Bấm để thêm ảnh</p>
               </div>
             )}
@@ -185,59 +190,66 @@ export function QuestionForm({
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1">Đề bài *</label>
+          <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+            Đề bài *
+          </label>
           <textarea
             value={qText}
             onChange={(e) => setQText(e.target.value)}
             required
             rows={4}
             placeholder="Nhập câu hỏi của bạn..."
-            className="w-full px-4 py-3 border-2 rounded-xl focus:border-purple-500 outline-none resize-none"
+            className="w-full px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none resize-none"
           />
         </div>
 
         {qType === 'multiple_choice' && (
-          <div className="space-y-3 p-3.5 bg-gray-50 border-2 border-gray-100 rounded-2xl">
+          <div className="space-y-3 p-3.5 bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[var(--radius-md)]">
             <div className="flex justify-between items-center gap-2">
-              <label className="text-xs sm:text-sm font-bold text-gray-700">Các đáp án</label>
+              <label className="text-xs font-medium text-[var(--ink-secondary)]">Các đáp án</label>
               <button
                 type="button"
                 onClick={handleAddOption}
-                className="text-xs font-bold text-purple-600 bg-purple-100 px-3 py-1.5 rounded-lg hover:bg-purple-200 transition-colors"
+                className="text-xs font-medium text-[var(--brand-primary)] bg-[var(--brand-tint)] px-2.5 py-1.5 rounded-[var(--radius-sm)] hover:bg-[var(--brand-primary)] hover:text-white transition-colors inline-flex items-center gap-1"
               >
-                ➕ Thêm đáp án
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Thêm đáp án</span>
               </button>
             </div>
 
             {mcOptions.map((opt, idx) => (
               <div
                 key={idx}
-                className={`flex items-center gap-2 p-2 border-2 rounded-xl transition-colors ${
-                  opt.is_correct ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-white'
+                className={`flex items-center gap-2 p-2 border rounded-[var(--radius-sm)] transition-colors ${
+                  opt.is_correct
+                    ? 'border-[var(--status-success)] bg-emerald-50/70'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={opt.is_correct}
                   onChange={() => handleToggleCorrectOption(idx)}
-                  className="w-5 h-5 accent-green-600 cursor-pointer rounded shrink-0"
+                  className="w-4 h-4 accent-[var(--brand-primary)] cursor-pointer rounded shrink-0"
                 />
-                <span className="font-bold text-gray-500 w-5 shrink-0">{opt.label}.</span>
+                <span className="font-medium text-[var(--ink-muted)] text-sm w-5 shrink-0">
+                  {opt.label}.
+                </span>
                 <input
                   type="text"
                   value={opt.text}
                   onChange={(e) => handleUpdateOption(idx, e.target.value)}
                   placeholder={`Đáp án ${opt.label}...`}
-                  className="flex-1 min-w-0 bg-transparent outline-none text-sm font-medium"
+                  className="flex-1 min-w-0 bg-transparent outline-none text-sm"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => handleRemoveOption(idx)}
-                  className="text-gray-400 hover:text-red-500 px-2 font-bold transition-colors shrink-0"
+                  className="text-[var(--ink-muted)] hover:text-[var(--status-danger)] p-1 transition-colors shrink-0"
                   title="Xóa đáp án này"
                 >
-                  ✕
+                  <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
               </div>
             ))}
@@ -245,32 +257,34 @@ export function QuestionForm({
         )}
 
         {qType === 'true_false' && (
-          <div className="p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl">
-            <label className="block text-sm font-bold text-gray-700 mb-3">
+          <div className="p-4 bg-[var(--bg-canvas)] border border-[var(--border-subtle)] rounded-[var(--radius-md)]">
+            <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-3">
               Đáp án đúng là gì?
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setTfAnswer(true)}
-                className={`min-h-[42px] py-2 font-bold rounded-xl border-2 transition-all text-sm ${
+                className={`min-h-[42px] py-2 font-medium rounded-[var(--radius-sm)] border transition-colors text-sm inline-flex items-center justify-center gap-1.5 ${
                   tfAnswer
-                    ? 'bg-green-100 border-green-500 text-green-700'
-                    : 'bg-white border-gray-200 text-gray-400 hover:bg-gray-50'
+                    ? 'bg-emerald-50 border-[var(--status-success)] text-[var(--status-success)]'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                ✅ Đúng
+                <Check className="w-4 h-4" strokeWidth={1.75} />
+                <span>Đúng</span>
               </button>
               <button
                 type="button"
                 onClick={() => setTfAnswer(false)}
-                className={`min-h-[42px] py-2 font-bold rounded-xl border-2 transition-all text-sm ${
+                className={`min-h-[42px] py-2 font-medium rounded-[var(--radius-sm)] border transition-colors text-sm inline-flex items-center justify-center gap-1.5 ${
                   !tfAnswer
-                    ? 'bg-red-100 border-red-500 text-red-700'
-                    : 'bg-white border-gray-200 text-gray-400 hover:bg-gray-50'
+                    ? 'bg-rose-50 border-[var(--status-danger)] text-[var(--status-danger)]'
+                    : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]'
                 }`}
               >
-                ❌ Sai
+                <X className="w-4 h-4" strokeWidth={1.75} />
+                <span>Sai</span>
               </button>
             </div>
           </div>
@@ -278,9 +292,11 @@ export function QuestionForm({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-sm font-bold text-gray-700 mb-1">Chương học *</label>
-            <div className="flex items-center border-2 rounded-xl focus-within:border-purple-500 overflow-hidden bg-white">
-              <span className="px-3 py-2.5 bg-gray-100 text-gray-600 font-bold border-r-2 text-sm">
+            <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+              Chương học *
+            </label>
+            <div className="flex items-center border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus-within:border-[var(--brand-primary)] overflow-hidden bg-[var(--bg-surface)]">
+              <span className="px-3 py-2.5 bg-[var(--bg-subtle)] text-[var(--ink-secondary)] font-medium border-r border-[var(--border-subtle)] text-sm">
                 Chương
               </span>
               <input
@@ -291,16 +307,18 @@ export function QuestionForm({
                 value={qChapter}
                 onChange={(e) => setQChapter(e.target.value)}
                 placeholder="1"
-                className="w-full px-3 py-2.5 outline-none font-bold text-purple-700 bg-transparent"
+                className="w-full px-3 py-2.5 outline-none text-sm font-medium text-[var(--ink-primary)] bg-transparent tabular-nums"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1">Độ khó</label>
+            <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+              Độ khó
+            </label>
             <select
               value={qDifficulty}
               onChange={(e) => setQDifficulty(Number(e.target.value))}
-              className="w-full px-3 py-2.5 border-2 rounded-xl focus:border-purple-500 outline-none bg-white"
+              className="w-full min-h-[44px] px-3 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none bg-[var(--bg-surface)]"
             >
               <option value={1}>Dễ</option>
               <option value={2}>Vừa</option>
@@ -312,9 +330,9 @@ export function QuestionForm({
         <button
           type="submit"
           disabled={isUploading}
-          className="w-full min-h-[44px] py-3 bg-purple-500 text-white font-bold rounded-xl hover:bg-purple-600 transition-colors disabled:opacity-50"
+          className="w-full min-h-[44px] py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors disabled:opacity-50"
         >
-          {isUploading ? '⏳ ĐANG LƯU...' : 'LƯU CÂU HỎI'}
+          {isUploading ? 'Đang lưu...' : 'Lưu câu hỏi'}
         </button>
       </form>
     </div>

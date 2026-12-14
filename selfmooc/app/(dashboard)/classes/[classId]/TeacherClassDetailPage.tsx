@@ -2,6 +2,7 @@
 
 import { use, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ArrowLeft, Bell, BookOpen, Calendar, CheckSquare, FileText, GraduationCap, Users } from 'lucide-react';
 
 import ClassStudentsTab from './tabs/ClassStudentTab';
 import ClassQuizzesTab from './tabs/ClassQuizzesTab';
@@ -19,38 +20,57 @@ export default function TeacherClassDetailPage ({ params }: { params: Promise<{ 
   const [activeTab, setActiveTab] = useState<'announcements' | 'students' | 'quizzes' | 'materials' | 'attendance' | 'schedule'>('students');
 
   return (
-    <div className="max-w-7xl mx-auto pb-10">
+    <div className="max-w-6xl mx-auto pb-10 space-y-6">
       <button
         type="button"
         onClick={() => router.push('/classes')}
-        className="mb-4 sm:mb-6 min-h-[40px] font-bold text-gray-500 hover:text-sky-500 flex items-center gap-2 transition-colors"
+        className="min-h-[40px] px-3.5 py-2 bg-[var(--bg-surface)] text-[var(--ink-secondary)] text-sm font-medium rounded-[var(--radius-md)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors inline-flex items-center gap-2"
       >
-        <span>⬅</span> Quay lại danh sách lớp
+        <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+        <span>Quay lại danh sách lớp</span>
       </button>
 
-      <div className="bg-white rounded-3xl shadow-sm p-5 sm:p-8 mb-6 sm:mb-8 border-2 border-sky-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-sky-50 rounded-full blur-3xl -z-10 -translate-y-1/2 translate-x-1/2" />
-        <div className="flex items-center gap-4 sm:gap-6 z-10">
-          <div className="w-14 h-14 sm:w-20 sm:h-20 bg-blue-50 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl border-2 border-blue-100 shadow-inner shrink-0">
-            🏫
-          </div>
-          <div>
-            <p className="text-blue-500 font-black text-xs sm:text-sm uppercase tracking-widest mb-1">
-              ID Lớp: #{classId}
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-800">Quản Lý Lớp Học</h1>
-          </div>
+      <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] flex items-center gap-4">
+        <div className="w-12 h-12 bg-[var(--brand-tint)] text-[var(--brand-primary)] rounded-[var(--radius-md)] flex items-center justify-center shrink-0">
+          <GraduationCap className="w-6 h-6" strokeWidth={1.75} />
+        </div>
+        <div>
+          <p className="text-[var(--brand-primary)] font-mono text-xs uppercase tracking-wider mb-0.5">
+            ID lớp: #{classId}
+          </p>
+          <h1 className="text-[20px] sm:text-[24px] font-semibold text-[var(--ink-primary)]">
+            Quản lý lớp học
+          </h1>
         </div>
       </div>
 
-      {/* THANH ĐIỀU HƯỚNG TABS - LIGHT MODE */}
-      <div className="flex gap-3 mb-8 overflow-x-auto pb-2 custom-scrollbar">
-        <button onClick={() => setActiveTab('announcements')} className={`px-6 py-3 font-bold rounded-2xl transition-all whitespace-nowrap border-2 ${activeTab === 'announcements' ? 'bg-sky-500 text-white border-sky-500 shadow-md' : 'bg-white text-gray-500 border-gray-100 hover:border-sky-200 hover:bg-sky-50'}`}>📢 Thông báo & Bài đăng</button>
-        <button onClick={() => setActiveTab('students')} className={`px-6 py-3 font-bold rounded-2xl transition-all whitespace-nowrap border-2 ${activeTab === 'students' ? 'bg-purple-500 text-white border-purple-500 shadow-md' : 'bg-white text-gray-500 border-gray-100 hover:border-purple-200 hover:bg-purple-50'}`}>👥 Danh sách Học sinh</button>
-        <button onClick={() => setActiveTab('quizzes')} className={`px-6 py-3 font-bold rounded-2xl transition-all whitespace-nowrap border-2 ${activeTab === 'quizzes' ? 'bg-amber-500 text-white border-amber-500 shadow-md' : 'bg-white text-gray-500 border-gray-100 hover:border-amber-200 hover:bg-amber-50'}`}>📝 Bài tập & Quiz</button>
-        <button onClick={() => setActiveTab('materials')} className={`px-6 py-3 font-bold rounded-2xl transition-all whitespace-nowrap border-2 ${activeTab === 'materials' ? 'bg-emerald-500 text-white border-emerald-500 shadow-md' : 'bg-white text-gray-500 border-gray-100 hover:border-emerald-200 hover:bg-emerald-50'}`}>📚 Kho Học liệu</button>
-        <button onClick={() => setActiveTab('attendance')} className={`px-6 py-3 font-bold rounded-2xl transition-all whitespace-nowrap border-2 ${activeTab === 'attendance' ? 'bg-rose-500 text-white border-rose-500 shadow-md' : 'bg-white text-gray-500 border-gray-100 hover:border-rose-200 hover:bg-rose-50'}`}>✅ Điểm danh</button>
-        <button onClick={() => setActiveTab('schedule')} className={`px-6 py-3 font-bold rounded-2xl transition-all whitespace-nowrap border-2 ${activeTab === 'schedule' ? 'bg-indigo-500 text-white border-indigo-500 shadow-md' : 'bg-white text-gray-500 border-gray-100 hover:border-indigo-200 hover:bg-indigo-50'}`}>📅 Lịch học</button>
+      <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar border-b border-[var(--border-subtle)]">
+        {[
+          { key: 'announcements', label: 'Thông báo', icon: Bell },
+          { key: 'students', label: 'Học sinh', icon: Users },
+          { key: 'quizzes', label: 'Bài tập & Quiz', icon: FileText },
+          { key: 'materials', label: 'Học liệu', icon: BookOpen },
+          { key: 'attendance', label: 'Điểm danh', icon: CheckSquare },
+          { key: 'schedule', label: 'Lịch học', icon: Calendar },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key as typeof activeTab)}
+              className={`min-h-[42px] px-4 py-2 text-sm font-medium rounded-[var(--radius-md)] transition-colors whitespace-nowrap inline-flex items-center gap-2 shrink-0 ${
+                active
+                  ? 'bg-[var(--brand-primary)] text-white'
+                  : 'bg-[var(--bg-surface)] text-[var(--ink-secondary)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]'
+              }`}
+            >
+              <Icon className="w-4 h-4" strokeWidth={1.75} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* HIỂN THỊ NỘI DUNG DỰA VÀO TAB ĐANG CHỌN */}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { X } from 'lucide-react';
 
 export interface ModalProps {
   open: boolean;
@@ -49,18 +50,18 @@ export function Modal({
       aria-label={title}
     >
       <div
-        className={`w-full ${MAX_WIDTH_CLASSES[maxWidth]} bg-white rounded-3xl shadow-2xl border-2 border-sky-100 max-h-[90dvh] overflow-y-auto p-4 sm:p-6`}
+        className={`w-full ${MAX_WIDTH_CLASSES[maxWidth]} bg-[var(--bg-surface)] rounded-[var(--radius-lg)] shadow-lg border border-[var(--border-subtle)] max-h-[90dvh] overflow-y-auto p-5 sm:p-6`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-gray-100">
-          <h3 className="text-lg sm:text-xl font-black text-gray-800">{title}</h3>
+        <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--border-subtle)]">
+          <h3 className="text-lg font-semibold text-[var(--ink-primary)]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors font-bold"
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-[var(--radius-md)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
           >
-            ✕
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
         {children}

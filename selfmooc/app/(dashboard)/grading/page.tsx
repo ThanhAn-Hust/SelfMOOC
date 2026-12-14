@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { getPendingSubmissionsAction } from '@/modules/assignments/controller/submission.action';
 import type { SubmissionDTO } from '@/lib/types';
 
@@ -28,56 +29,68 @@ export default function TeacherGradingPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-10 px-4">
-      
-      {/* HEADER TƯƠI SÁNG */}
-      <div className="flex items-center gap-4 mb-10">
-        <div className="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center text-3xl border-2 border-amber-200 shadow-sm">✍️</div>
-        <div>
-          <h1 className="text-3xl font-extrabold text-gray-800">Trung Tâm Chấm Bài</h1>
-          <p className="text-gray-500 font-bold mt-1">Danh sách các bài thi tự luận đang chờ Thầy/Cô đánh giá</p>
-        </div>
+    <div className="max-w-6xl mx-auto space-y-6 pb-10">
+      <div>
+        <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          Trung tâm chấm bài
+        </h1>
+        <p className="text-sm text-[var(--ink-muted)] mt-1">
+          Danh sách các bài thi tự luận đang chờ giáo viên đánh giá.
+        </p>
       </div>
 
       {isLoading ? (
-        <div className="text-center py-20 text-amber-500 font-bold animate-pulse text-xl">⏳ Đang tải danh sách chờ chấm...</div>
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-12 text-center text-sm text-[var(--ink-muted)]">
+          Đang tải danh sách chờ chấm...
+        </div>
       ) : pendingSubmissions.length === 0 ? (
-        <div className="bg-gray-50 rounded-3xl p-20 text-center border-2 border-dashed border-gray-200">
-          <span className="text-6xl mb-4 block grayscale opacity-50">🎉</span>
-          <h3 className="text-2xl font-bold text-gray-400 mb-2">Tuyệt vời! Không còn bài nào tồn đọng</h3>
-          <p className="text-gray-500 font-medium">Thầy/cô đã chấm xong toàn bộ bài tập tự luận của học sinh.</p>
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-12 text-center border border-dashed border-[var(--border-strong)]">
+          <CheckCircle2 className="w-8 h-8 mx-auto mb-3 text-[var(--status-success)]" strokeWidth={1.75} />
+          <h2 className="text-[17px] font-semibold text-[var(--ink-primary)]">
+            Không còn bài nào tồn đọng
+          </h2>
+          <p className="text-sm text-[var(--ink-muted)] mt-1">
+            Bạn đã chấm xong toàn bộ bài tập tự luận của học sinh.
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {pendingSubmissions.map((sub) => (
-            <div key={sub.submission_id} className="bg-white rounded-3xl p-6 border-2 border-gray-100 shadow-sm relative overflow-hidden group hover:border-amber-300 transition-colors">
-              
-              {/* Chấm tròn báo hiệu chờ chấm */}
-              <div className="absolute top-0 right-0 w-16 h-16 bg-amber-50 rounded-bl-[100%] flex items-start justify-end p-3 border-l border-b border-amber-100">
-                <span className="w-3 h-3 bg-amber-500 rounded-full animate-ping shadow-[0_0_8px_rgba(245,158,11,0.6)]"></span>
-              </div>
-              
-              <div className="mb-6">
-                <p className="text-xs font-black text-amber-500 uppercase tracking-widest mb-1">CHỜ CHẤM ĐIỂM</p>
-                <h3 className="font-bold text-gray-800 text-xl line-clamp-2">{sub.assignment_title}</h3>
+            <div
+              key={sub.submission_id}
+              className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-amber-50 text-[var(--status-warning)] border border-amber-200 text-[11px] font-medium uppercase tracking-wider">
+                    Chờ chấm điểm
+                  </span>
+                </div>
+                <h3 className="font-semibold text-[var(--ink-primary)] text-base line-clamp-2">
+                  {sub.assignment_title}
+                </h3>
               </div>
 
-              {/* Thông tin học sinh */}
-              <div className="bg-gray-50 p-4 rounded-2xl mb-6 flex items-center gap-3 border border-gray-200">
-                <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-black border border-indigo-200">
+              <div className="bg-[var(--bg-canvas)] p-3.5 rounded-[var(--radius-md)] flex items-center gap-3 border border-[var(--border-subtle)]">
+                <div className="w-9 h-9 bg-[var(--brand-tint)] rounded-full flex items-center justify-center text-[var(--brand-primary)] font-semibold text-sm shrink-0">
                   {(sub.student_name || 'H').charAt(0)}
                 </div>
-                <div>
-                  <p className="font-bold text-gray-700">{sub.student_name}</p>
-                  <p className="text-xs font-mono font-bold text-gray-500">{sub.student_code} • Nộp: {formatRelativeTime(sub.submitted_at)}</p>
+                <div className="min-w-0">
+                  <p className="font-medium text-sm text-[var(--ink-primary)] truncate">
+                    {sub.student_name}
+                  </p>
+                  <p className="text-xs font-mono text-[var(--ink-muted)] truncate">
+                    {sub.student_code} • {formatRelativeTime(sub.submitted_at)}
+                  </p>
                 </div>
               </div>
 
-              {/* Nút bấm chuyển hướng */}
-              <Link href={`/grading/${sub.submission_id}`}>
-                <button className="w-full py-3 bg-indigo-500 hover:bg-indigo-600 text-white font-black rounded-xl transition-all shadow-[0_4px_0_rgb(67,56,202)] active:translate-y-[2px] active:shadow-none">
-                  MỞ BÀI CHẤM NGAY
-                </button>
+              <Link
+                href={`/grading/${sub.submission_id}`}
+                className="w-full min-h-[44px] px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors inline-flex items-center justify-center gap-2"
+              >
+                <span>Mở bài chấm</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </Link>
             </div>
           ))}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useState } from 'react';
+import { X } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -49,16 +50,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((item) => (
           <div
             key={item.id}
-            className={`pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border font-bold text-sm flex items-center justify-between gap-3 ${TOAST_STYLES[item.type]}`}
+            className={`pointer-events-auto px-4 py-3 rounded-[var(--radius-md)] shadow-md border font-medium text-sm flex items-center justify-between gap-3 ${TOAST_STYLES[item.type]}`}
           >
             <span className="break-words">{item.message}</span>
             <button
               type="button"
               onClick={() => setToasts((prev) => prev.filter((t) => t.id !== item.id))}
               aria-label="Đóng thông báo"
-              className="shrink-0 opacity-80 hover:opacity-100 font-black"
+              className="shrink-0 opacity-80 hover:opacity-100 p-1"
             >
-              ✕
+              <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         ))}

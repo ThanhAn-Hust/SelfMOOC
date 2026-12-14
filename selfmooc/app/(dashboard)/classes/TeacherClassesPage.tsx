@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useState, useCallback } from 'react';
+import { ArrowRight, BookOpen, GraduationCap, Plus, Users } from 'lucide-react';
 import { getMyClassesListAction, createNewClassAction } from '@/modules/classes/controller/class.action';
 import { getMyCoursesAction } from '@/modules/courses/controller/course.action';
 import ClassScheduleBadge from '@/app/components/ClassScheduleBadge';
+import { Modal } from '@/app/components/ui/Modal';
 import type { ClassDTO, CourseDTO } from '@/lib/types';
 
 export default function TeacherClassesPage() {
@@ -56,68 +58,94 @@ export default function TeacherClassesPage() {
         setMessage('');
       }, 1000);
     } else {
-      setMessage('❌ ' + result.message);
+      setMessage(result.message);
     }
     setIsSubmitting(false);
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-10">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+    <div className="max-w-6xl mx-auto space-y-6 pb-10">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-gray-800 flex items-center gap-3">
-            <span className="text-4xl">🏫</span> Quản lý Lớp học
+          <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+            Quản lý lớp học
           </h1>
-          <p className="text-gray-500 mt-1 font-medium">Chọn lớp để quản lý học sinh, bài tập và gửi thông báo</p>
+          <p className="text-sm text-[var(--ink-muted)] mt-1">
+            Chọn lớp để quản lý học sinh, bài tập và thông báo.
+          </p>
         </div>
-        
-        <button onClick={() => { setIsModalOpen(true); setMessage(''); }} className="px-6 py-3 bg-blue-500 text-white font-bold rounded-2xl hover:bg-blue-600 hover:-translate-y-1 transition-all shadow-[0_4px_0_rgb(37,99,235)] active:translate-y-[2px] active:shadow-none">
-          ➕ Mở Lớp Mới
+
+        <button
+          type="button"
+          onClick={() => {
+            setIsModalOpen(true);
+            setMessage('');
+          }}
+          className="min-h-[44px] px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors inline-flex items-center justify-center gap-2 shrink-0"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.75} />
+          <span>Mở lớp mới</span>
         </button>
       </div>
 
       {isLoading ? (
-        <div className="text-center mt-20 text-xl font-bold text-gray-400 animate-pulse">⏳ Đang tải dữ liệu...</div>
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] border border-[var(--border-subtle)] p-12 text-center text-sm text-[var(--ink-muted)]">
+          Đang tải danh sách lớp học...
+        </div>
       ) : classes.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border-2 border-dashed border-gray-300">
-          <span className="text-6xl mb-4 block">🏝️</span>
-          <h3 className="text-2xl font-bold text-gray-600">Thầy cô chưa mở lớp nào!</h3>
-          <p className="text-gray-400 mt-2 font-medium">Hãy tạo Khóa học trước, sau đó Mở lớp nhé.</p>
+        <div className="bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-12 text-center border border-dashed border-[var(--border-strong)]">
+          <GraduationCap className="w-8 h-8 mx-auto mb-3 text-[var(--ink-muted)]" strokeWidth={1.75} />
+          <h2 className="text-[17px] font-semibold text-[var(--ink-primary)]">
+            Chưa có lớp học nào
+          </h2>
+          <p className="text-sm text-[var(--ink-muted)] mt-1">
+            Hãy tạo môn học trước, sau đó bấm &ldquo;Mở lớp mới&rdquo;.
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {classes.map((cls) => (
-            <div key={cls.class_id} className="bg-white rounded-3xl overflow-hidden shadow-sm border-2 transition-all hover:shadow-xl hover:-translate-y-1 relative group" style={{ borderColor: cls.theme_color || '#e5e7eb' }}>
-              <div className="absolute top-0 right-0 bg-blue-500 text-white px-4 py-1 rounded-bl-2xl font-bold text-xs shadow-sm z-10">
-                Kỳ {cls.semester} | {cls.academic_year}
+            <div
+              key={cls.class_id}
+              className="group bg-[var(--bg-surface)] rounded-[var(--radius-lg)] p-5 sm:p-6 border border-[var(--border-subtle)] hover:border-[var(--brand-primary)] transition-colors flex flex-col justify-between gap-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[var(--brand-primary)] min-w-0">
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                    <span className="truncate">{cls.course_name}</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--ink-secondary)] text-xs font-mono shrink-0">
+                    Kỳ {cls.semester} · {cls.academic_year}
+                  </span>
+                </div>
+
+                <h3 className="text-[19px] font-semibold text-[var(--ink-primary)] leading-snug group-hover:text-[var(--brand-primary)] transition-colors line-clamp-1">
+                  {cls.name}
+                </h3>
+
+                <ClassScheduleBadge classId={cls.class_id} />
               </div>
 
-              <div className="p-6 pt-10">
-                {/* KHỐI 1: ICON VÀ TÊN LỚP */}
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="text-4xl">{cls.thumbnail_url || '📘'}</span>
-                  <div>
-                    <p className="text-xs font-black text-gray-400 uppercase tracking-wider">{cls.course_name}</p>
-                    <h3 className="text-xl font-bold text-gray-800 line-clamp-1">{cls.name}</h3>
-                  </div>
-                </div>
-                
-                <div className="mb-4">
-                  <ClassScheduleBadge classId={cls.class_id} />
+              <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
+                <div className="flex flex-wrap gap-2">
+                  <span className="px-2.5 py-1 rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] text-[var(--ink-secondary)] text-xs font-mono">
+                    ID #{cls.class_id}
+                  </span>
+                  <span className="px-2.5 py-1 rounded-[var(--radius-sm)] bg-[var(--brand-tint)] text-[var(--brand-primary)] text-xs font-medium inline-flex items-center gap-1.5 tabular-nums">
+                    <Users className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>
+                      {cls.student_count}/{cls.max_students} học sinh
+                    </span>
+                  </span>
                 </div>
 
-                {/* KHỐI 3: ID VÀ SỐ HỌC SINH */}
-                <div className="flex flex-wrap gap-2 mb-6">
-                  <div className="bg-sky-50 text-sky-600 px-3 py-1.5 rounded-lg text-xs font-bold border border-sky-100 flex items-center">
-                    🆔 ID: {cls.class_id}
-                  </div>
-                  <div className="bg-purple-50 text-purple-600 px-3 py-1.5 rounded-lg text-xs font-bold border border-purple-100 flex items-center">
-                    👥 {cls.student_count}/{cls.max_students} Học sinh
-                  </div>
-                </div>
-                
-                <Link href={`/classes/${cls.class_id}`} className="block w-full text-center py-3 bg-sky-50 text-sky-600 font-bold rounded-xl hover:bg-blue-500 hover:text-white hover:shadow-[0_4px_0_rgb(37,99,235)] transition-all">
-                  🚀 VÀO LỚP HỌC
+                <Link
+                  href={`/classes/${cls.class_id}`}
+                  className="w-full min-h-[44px] px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors inline-flex items-center justify-center gap-2"
+                >
+                  <span>Vào lớp học</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </Link>
               </div>
             </div>
@@ -125,64 +153,97 @@ export default function TeacherClassesPage() {
         </div>
       )}
 
-      {/* MODAL TẠO LỚP HỌC */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden transform transition-all">
-            <div className="p-6 bg-blue-500 text-white flex justify-between items-center">
-              <h2 className="text-2xl font-bold">✨ Mở Lớp Học Mới</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-white hover:rotate-90 transition-transform text-2xl">✖</button>
-            </div>
-            
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Kế thừa từ Khóa học gốc *</label>
-                <select name="course_id" required className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors bg-gray-50 font-bold text-gray-700">
-                  <option value="">-- Chọn Khóa Học --</option>
-                  {availableCourses.map(c => (
-                    <option key={c.course_id} value={c.course_id}>{c.code} - {c.name}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Tên Lớp (Mã Lớp) *</label>
-                <input name="name" required placeholder="VD: Lớp 10A1 - Học Kỳ 1" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none transition-colors" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Năm học</label>
-                  <input name="academic_year" defaultValue="2025-2026" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none" />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Học kỳ</label>
-                  <select name="semester" className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none bg-white">
-                    <option value="1">Học kỳ 1</option>
-                    <option value="2">Học kỳ 2</option>
-                    <option value="3">Học kỳ Hè</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Sĩ số tối đa</label>
-                <input type="number" name="max_students" defaultValue={50} className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-blue-500 outline-none" />
-              </div>
-
-              {message && (
-                <div className={`p-3 rounded-xl text-sm font-bold text-center ${message.includes('✅') || message.includes('thành công') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
-                  {message}
-                </div>
-              )}
-
-              <button type="submit" disabled={isSubmitting} className="w-full py-4 mt-4 bg-blue-500 text-white text-lg font-bold rounded-xl hover:bg-blue-600 transition-colors disabled:opacity-50">
-                {isSubmitting ? '⏳ ĐANG LƯU...' : 'MỞ LỚP NGAY'}
-              </button>
-            </form>
+      <Modal open={isModalOpen} onClose={() => setIsModalOpen(false)} title="Mở lớp học mới">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+              Khóa học gốc *
+            </label>
+            <select
+              name="course_id"
+              required
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+            >
+              <option value="">-- Chọn khóa học --</option>
+              {availableCourses.map((c) => (
+                <option key={c.course_id} value={c.course_id}>
+                  {c.code} - {c.name}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+              Tên lớp (mã lớp) *
+            </label>
+            <input
+              name="name"
+              required
+              placeholder="VD: Lớp 10A1 - Học kỳ 1"
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+                Năm học
+              </label>
+              <input
+                name="academic_year"
+                defaultValue="2025-2026"
+                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+                Học kỳ
+              </label>
+              <select
+                name="semester"
+                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none bg-[var(--bg-surface)]"
+              >
+                <option value="1">Học kỳ 1</option>
+                <option value="2">Học kỳ 2</option>
+                <option value="3">Học kỳ Hè</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-[var(--ink-secondary)] mb-1.5">
+              Sĩ số tối đa
+            </label>
+            <input
+              type="number"
+              name="max_students"
+              defaultValue={50}
+              className="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-[var(--border-subtle)] rounded-[var(--radius-md)] focus:border-[var(--brand-primary)] outline-none"
+            />
+          </div>
+
+          {message && (
+            <div
+              className={`p-3 rounded-[var(--radius-md)] text-sm font-medium text-center ${
+                message.includes('thành công')
+                  ? 'bg-emerald-50 text-[var(--status-success)] border border-emerald-200'
+                  : 'bg-rose-50 text-[var(--status-danger)] border border-rose-200'
+              }`}
+            >
+              {message}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full min-h-[44px] py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-medium rounded-[var(--radius-md)] transition-colors disabled:opacity-50"
+          >
+            {isSubmitting ? 'Đang lưu...' : 'Mở lớp'}
+          </button>
+        </form>
+      </Modal>
     </div>
   );
 }
