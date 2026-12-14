@@ -25,7 +25,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SelfMOOC - Nền tảng học tập",
+  title: "SelfMOOC",
   description: "Nền tảng học tập và quản lý lớp học trực tuyến",
 };
 
