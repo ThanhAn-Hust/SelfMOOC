@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(path.join(process.cwd(), 'package.json'));
 const { Pool } = require('pg');
-const { MongoClient } = require('mongodb');
+const { MongoClient, GridFSBucket, ObjectId } = require('mongodb');
 const bcrypt = require('bcryptjs');
 
 function resolveEnvVar(name) {
@@ -160,6 +160,59 @@ async function main() {
       );
     }
 
+    // 8b. Sample PDF Document (GridFS + document_content + document) when MongoDB is available
+    let documentId = null;
+    if (db) {
+      const docCheck = await client.query(
+        'SELECT document_id FROM document WHERE course_id = $1 LIMIT 1',
+        [courseId]
+      );
+      documentId = docCheck.rows[0]?.document_id ?? null;
+      if (!documentId) {
+        const pdfBytes = Buffer.from(
+          '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 300 144]/Parent 2 0 R/Resources<<>>>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n190\n%%EOF\n',
+          'utf8'
+        );
+        const bucket = new GridFSBucket(db, { bucketName: 'course_files' });
+        const gridfsId = await new Promise((resolve, reject) => {
+          const stream = bucket.openUploadStream('de-cuong-devtest.pdf', {
+            metadata: { contentType: 'application/pdf' },
+          });
+          stream.on('error', reject);
+          stream.on('finish', () => resolve(stream.id.toString()));
+          stream.end(pdfBytes);
+        });
+        const newMongoId = new ObjectId();
+        const pgDoc = await client.query(
+          `INSERT INTO document (course_id, uploaded_by, title, description, doc_type, chapter, file_ext, file_size_kb, mongo_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           RETURNING document_id`,
+          [
+            courseId,
+            teacherId,
+            'Đề cương ôn tập DevTest',
+            'Tài liệu mẫu kiểm thử tải và xem file PDF',
+            'lecture',
+            '1',
+            'pdf',
+            1,
+            newMongoId.toString(),
+          ]
+        );
+        documentId = pgDoc.rows[0].document_id;
+        await db.collection('document_content').insertOne({
+          _id: newMongoId,
+          pg_document_id: documentId,
+          title: 'Đề cương ôn tập DevTest',
+          storage_url: `/api/files/${gridfsId}`,
+          cdn_url: '',
+          processing_status: 'done',
+          created_at: new Date(),
+          updated_at: new Date(),
+        });
+      }
+    }
+
     // 9. Questions (1 multiple_choice + 1 essay) when MongoDB is available
     let qRes = await client.query(
       'SELECT question_id, question_type FROM question WHERE course_id = $1 AND is_active = true ORDER BY question_id ASC',
@@ -290,6 +343,7 @@ async function main() {
         student: { id: studentId, code: 'DEVTEST01' },
         courseId,
         classId,
+        documentId,
         assignmentId,
         submissionId,
       })
